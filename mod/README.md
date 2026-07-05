@@ -1,4 +1,4 @@
-# Playwright — v0.12.1-rc1
+# Playwright — v0.13.0
 
 ![Playwright — Direct the Scene](fomod/playwright.jpg)
 
@@ -58,6 +58,16 @@ crosshair aiming, multi-word names just work.
 > over the game while the panel was closed and **captured the mouse** — clicks stopped working and the
 > HUD vanished. The collapsed log is now **click-through**, the toggle is **off by default**, and turning
 > it off fully closes the log.
+
+> **v0.13.0** turns the ⋯ menu into **action quick-access**: **pin** any SkyrimNet action from its
+> Actions… window (📌 — with the parameter values you entered baked in) and it becomes a **one-click item
+> on every actor's ⋯ menu**, no trip through the launcher. Custom button fragments can fire a SkyrimNet
+> action directly too (new `action` / `args` fields — see `buttons/README.md`). **Sleep, Sleep-talk and
+> Wake are now real SkyrimNet actions** (`pw_deep_sleep` / `pw_sleep_talk` / `pw_wake`), so an NPC can
+> decide to sleep or wake on its own — enable/disable them from SkyrimNet's own action dashboard (deep
+> sleep leaves a non-essential NPC fragile, so consider disabling that one). Smaller touches: the
+> conversation log **snaps to the newest message** when you collapse the panel, and the rarely-used
+> **sleep/wake buttons moved to the bottom** of the ⋯ menu.
 
 ## The As / To model
 

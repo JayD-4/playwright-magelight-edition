@@ -34,15 +34,40 @@ Load order is by filename, then array order within each file, so prefix numerica
 
 | Field | Required | Meaning |
 |---|---|---|
-| `id` | **yes** | Action token. Firing the item sends `id\|targetId\|` as the `PW_PrismaCommand` ModEvent payload. Use a unique, namespaced id (e.g. `db_recruit`) so it can't collide with another mod's. |
+| `id` | **yes** | Action token. For a **command** button, firing sends `id\|targetId\|` as the `PW_PrismaCommand` ModEvent payload. Use a unique, namespaced id (e.g. `db_recruit`) so it can't collide with another mod's. (Still required on action buttons — used as the keyboard/DOM key.) |
 | `label` | no (falls back to `id`) | The text shown on the menu row. |
 | `labelSelf` | no | Alternate label used **only on the player's own row** (the `(you)` entry). Falls back to `label`. |
 | `bg` | no | Background color: `#RRGGBB` or `#RRGGBBAA` (the `AA` is alpha/transparency, e.g. `#3a7afe40` = translucent blue). |
 | `fg` | no | Text color (`#RRGGBB`). |
 | `showWhen` | no (default: always) | Visibility condition — see below. |
+| `bottom` | no (default: false) | `true` pins the item **below** the built-in Think to Self / Actions… block, at the very end of the menu — for rarely-used actions. Omit for the normal top placement. |
+| `action` | no | Name of a **SkyrimNet registered action**. When set, the button fires that action on the row's actor via `SkyrimNetApi.ExecuteAction` (a one-click version of the built-in **Actions…** launcher) — **no Papyrus script of your own needed**. Overrides the `PW_PrismaCommand` command path. |
+| `args` | no | Fixed params object passed to the `action`, e.g. `{ "emotion": "angry" }`. Omit for none; the action uses its own defaults for anything you don't supply. |
 
 `bg`/`fg` let you make red / blue / green buttons; omit both for the default look. Hover
 and keyboard-highlight feedback is automatic (a brightness shift) regardless of your colors.
+
+### Two kinds of button
+
+- **Command button** (no `action`): sends the `PW_PrismaCommand` ModEvent — you handle the
+  `id` in your own Papyrus script. This is how the built-in `prompt` works, and how a 3rd-party
+  mod adds bespoke behaviour. See the ModEvent guide further down.
+- **Action button** (`action` set): fires one of **SkyrimNet's own registered actions** on the
+  actor, exactly like picking it in the **Actions…** window and hitting Execute — but in one
+  click, with the params you baked into `args`. No script of your own required. The action name
+  is whatever SkyrimNet (or an action-pack mod) registered; browse the live list any time by
+  opening a cast row's **Actions…**.
+
+```json
+[
+  { "id": "act_kneel",   "label": "Kneel",        "action": "npc_kneel" },
+  { "id": "act_glare",   "label": "Glare",        "action": "npc_express", "args": { "emotion": "angry" } },
+  { "id": "act_follow",  "label": "Follow me",    "action": "npc_follow",  "showWhen": "npc,!follower" }
+]
+```
+
+> Action names above are **illustrative** — use the real ids from **your** SkyrimNet install
+> (open **Actions…** on any actor to see them). An unknown name just no-ops when fired.
 
 ## `showWhen` — when the button appears
 
@@ -64,8 +89,8 @@ empty/absent `showWhen` means *always show*. Prefix any token with `!` to negate
 
 **Examples:**
 
-- `"awake"` — only while awake (this is what Deep Sleep / Sleep-talk use).
-- `"asleep"` — only while asleep (what Wake uses).
+- `"awake"` — only while awake (not in deep sleep or sleep-talk).
+- `"asleep"` — only while asleep (deep sleep or sleep-talk).
 - `"follower,awake"` — followers who are awake.
 - `"npc,!follower"` — NPCs who are not your follower.
 - `"faction:DarkBrotherhood"` — only for actors in the Dark Brotherhood faction.

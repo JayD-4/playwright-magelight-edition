@@ -27,19 +27,18 @@
                 </group>
                 <group name="SkyrimNet behaviour" type="SelectExactlyOne">
                     <plugins order="Explicit">
-                        <plugin name="Full (prompt overrides + sleep actions)">
-                            <description>Installs Playwright's SkyrimNet prompt overrides and the Deep Sleep / Sleep-talk panel buttons. Required for Deep Sleep, Sleep-talk dream-speech, keeping sleepers out of conversations, and the "forget what was said while asleep" memory window. NOTE: this REPLACES SkyrimNet's stock prompt files with gated copies (byte-identical to stock unless a Playwright state is active) -- re-run this installer (or re-sync) after a SkyrimNet update. Recommended.</description>
+                        <plugin name="Full (prompt overrides)">
+                            <description>Installs Playwright's SkyrimNet prompt overrides. Required for Deep Sleep, Sleep-talk dream-speech, keeping sleepers out of conversations, and the "forget what was said while asleep" memory window. (Sleep/Sleep-talk/Wake are driven from the MCM and SkyrimNet's pw_deep_sleep / pw_sleep_talk / pw_wake actions.) NOTE: this REPLACES SkyrimNet's stock prompt files with gated copies (byte-identical to stock unless a Playwright state is active) -- re-run this installer (or re-sync) after a SkyrimNet update. Recommended.</description>
                             <image path="fomod\playwright.jpg"/>
                             <files>
                                 <folder source="SKSE\Plugins\SkyrimNet\prompts" destination="SKSE\Plugins\SkyrimNet\prompts" priority="0"/>
-                                <file source="SKSE\Plugins\SNPlaywright\buttons\20_sleep.json" destination="SKSE\Plugins\SNPlaywright\buttons\20_sleep.json" priority="0"/>
                             </files>
                             <typeDescriptor>
                                 <type name="Recommended"/>
                             </typeDescriptor>
                         </plugin>
                         <plugin name="Promptless (leave SkyrimNet's prompts untouched)">
-                            <description>Does NOT touch SkyrimNet's prompt files and omits the Deep Sleep / Sleep-talk buttons. Say, Think, Narrate, System, Transform, Prompt and Director Mode all work normally. Choose this to avoid overwriting SkyrimNet's prompts -- e.g. on a newer SkyrimNet version, or alongside another mod that edits the same prompts. Trade-off: the sleep features and the asleep-memory window are unavailable.</description>
+                            <description>Does NOT touch SkyrimNet's prompt files. Say, Think, Narrate, System, Transform, Prompt and Director Mode all work normally. Choose this to avoid overwriting SkyrimNet's prompts -- e.g. on a newer SkyrimNet version, or alongside another mod that edits the same prompts. Trade-off: the sleep features (dream-speech shaping, keeping sleepers out of conversations) and the asleep-memory window are unavailable.</description>
                             <image path="fomod\playwright.jpg"/>
                             <files/>
                             <typeDescriptor>

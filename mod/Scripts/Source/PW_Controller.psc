@@ -77,12 +77,14 @@ EndFunction
 Event OnInit()
     RegisterKeys()
     RegisterDecorators()
+    RegisterActions()
     RegisterPrismaEvents()
 EndEvent
 
 Event OnPlayerLoadGame()
     RegisterKeys()
     RegisterDecorators()
+    RegisterActions()
     RegisterPrismaEvents()
 EndEvent
 
@@ -102,6 +104,35 @@ EndFunction
 Function RegisterDecorators()
     SkyrimNetApi.RegisterDecorator("pw_deaf_start", "PW_Controller", "PW_DeafStart")
     SkyrimNetApi.RegisterDecorator("pw_deaf_end", "PW_Controller", "PW_DeafEnd")
+EndFunction
+
+; Expose Playwright's sleep mechanic to SkyrimNet as LLM-invocable actions, so an NPC can
+; decide to lie down and sleep (or wake) on its own, they show up in the panel's Actions…
+; list, and other mods can drive them via ExecuteAction. The heavy lifting stays in the
+; instance functions (PrismaSleep/Sleeptalk/Wake) with all their faction / deaf-window /
+; freeze / murmur bookkeeping; the global handlers below just reroute to the alias.
+; Unregister-then-register so re-registering every load is idempotent (no dupes).
+Function RegisterActions()
+    SkyrimNetApi.UnregisterAction("pw_deep_sleep")
+    SkyrimNetApi.RegisterAction("pw_deep_sleep", \
+        "Lie down and fall into a deep, unresponsive sleep. Use ONLY when you are safe, at ease, and genuinely intend to sleep (e.g. exhausted, told to rest, or settling in for the night) — you will be unconscious and unaware until woken.", \
+        "PW_Controller", "PW_Sleep_IsEligible", \
+        "PW_Controller", "PW_Sleep_Execute", \
+        "", "PAPYRUS", 1, "", "", "sleep")
+
+    SkyrimNetApi.UnregisterAction("pw_sleep_talk")
+    SkyrimNetApi.RegisterAction("pw_sleep_talk", \
+        "Drift into a restless, murmuring sleep — asleep and unaware of your surroundings, but still muttering dream-fragments aloud. Use when dozing off lightly rather than passing out completely.", \
+        "PW_Controller", "PW_Sleeptalk_IsEligible", \
+        "PW_Controller", "PW_Sleeptalk_Execute", \
+        "", "PAPYRUS", 1, "", "", "sleep")
+
+    SkyrimNetApi.UnregisterAction("pw_wake")
+    SkyrimNetApi.RegisterAction("pw_wake", \
+        "Stir and wake up from sleep. Use when something rouses you or you have rested enough.", \
+        "PW_Controller", "PW_Wake_IsEligible", \
+        "PW_Controller", "PW_Wake_Execute", \
+        "", "PAPYRUS", 1, "", "", "sleep")
 EndFunction
 
 ; --- Deaf-window tracking (so a woken actor doesn't "remember" what was said while
@@ -858,6 +889,65 @@ Function PrismaWake(Actor t)
         ToggleAsleepActor(t)      ; wakes
     ElseIf stf && t.IsInFaction(stf)
         ToggleSleeptalkActor(t)   ; wakes
+    EndIf
+EndFunction
+
+; ------------------------------------------------------------------ SkyrimNet action handlers
+; Global entry points SkyrimNet calls for the pw_deep_sleep / pw_sleep_talk / pw_wake actions
+; (registered in RegisterActions). Signature is fixed by SkyrimNet: (Actor akActor, contextJson,
+; paramsJson). akActor is the originator — the one who sleeps/wakes. We reroute to the controller
+; alias instance (quest 0x800, alias 0 — same handle PW_MCM.GetCtrl uses) so all the real
+; bookkeeping runs. contextJson/paramsJson are unused (these actions take no params).
+PW_Controller Function PW_GetCtrl() Global
+    Quest cq = Game.GetFormFromFile(0x800, "SNPlaywright.esp") as Quest
+    If cq
+        Return cq.GetNthAlias(0) as PW_Controller
+    EndIf
+    Return None
+EndFunction
+
+; Awake = in neither sleep faction. (asleep faction 0x801, sleep-talk 0x803, per Get*Faction.)
+Bool Function PW_IsAwake(Actor akActor) Global
+    If !akActor
+        Return false
+    EndIf
+    Faction slf = Game.GetFormFromFile(0x801, "SNPlaywright.esp") as Faction
+    Faction stf = Game.GetFormFromFile(0x803, "SNPlaywright.esp") as Faction
+    Return !(slf && akActor.IsInFaction(slf)) && !(stf && akActor.IsInFaction(stf))
+EndFunction
+
+; Plain eligibility: gated only on the actor's current state. Enabling/disabling these actions
+; for the LLM is left to SkyrimNet's own per-action toggles (its dashboard), not a Playwright flag.
+Bool Function PW_Sleep_IsEligible(Actor akActor, String contextJson, String paramsJson) Global
+    Return PW_IsAwake(akActor)   ; can only fall asleep if currently awake
+EndFunction
+
+Function PW_Sleep_Execute(Actor akActor, String contextJson, String paramsJson) Global
+    PW_Controller c = PW_GetCtrl()
+    If c && akActor
+        c.PrismaSleep(akActor)
+    EndIf
+EndFunction
+
+Bool Function PW_Sleeptalk_IsEligible(Actor akActor, String contextJson, String paramsJson) Global
+    Return PW_IsAwake(akActor)
+EndFunction
+
+Function PW_Sleeptalk_Execute(Actor akActor, String contextJson, String paramsJson) Global
+    PW_Controller c = PW_GetCtrl()
+    If c && akActor
+        c.PrismaSleeptalk(akActor)
+    EndIf
+EndFunction
+
+Bool Function PW_Wake_IsEligible(Actor akActor, String contextJson, String paramsJson) Global
+    Return akActor && !PW_IsAwake(akActor)   ; can only wake if currently asleep/sleep-talking
+EndFunction
+
+Function PW_Wake_Execute(Actor akActor, String contextJson, String paramsJson) Global
+    PW_Controller c = PW_GetCtrl()
+    If c && akActor
+        c.PrismaWake(akActor)
     EndIf
 EndFunction
 

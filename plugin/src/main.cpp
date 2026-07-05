@@ -347,9 +347,9 @@ namespace
     // submodules) and concatenate them, in filename order, into one JSON array-of-arrays for
     // the view to flatten. We deliberately do NOT parse the JSON here -- each fragment is a
     // JSON array of button objects; a malformed one just makes the view fall back to its
-    // built-in default menu. Which fragments exist is how the FOMOD toggles the sleep buttons
-    // (Full ships 20_sleep.json; Promptless omits it). Returns "" when the folder is absent,
-    // so the view keeps its built-in default (sleep buttons included) on older installs.
+    // built-in default menu (Prompt). Ships 10_core.json (Prompt); sleep/wake are no longer
+    // buttons -- they're the pw_deep_sleep / pw_sleep_talk / pw_wake SkyrimNet actions. Returns
+    // "" when the folder is absent, so the view keeps its built-in default on older installs.
     std::string ReadMenuFragments()
     {
         namespace fs = std::filesystem;

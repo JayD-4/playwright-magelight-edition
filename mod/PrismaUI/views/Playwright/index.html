@@ -310,6 +310,17 @@
   .ctxitem:hover{background:var(--bg2);color:var(--accent);filter:brightness(1.12);}
   /* Keyboard-highlighted action-menu item (Tab opens the menu on the first option). */
   .ctxitem.ksel{background:var(--bg2);color:var(--accent);filter:brightness(1.18);}
+  /* Pinned SkyrimNet actions surfaced as quick-fire ⋯ items — tinted + a pin glyph so they
+     read as "an action", distinct from the command buttons (prompt/sleep). */
+  .ctxitem.pinned{color:var(--accent2);}
+  .ctxitem.pinned::before{content:"\1F4CC";font-size:calc(10px*var(--fs));margin-right:6px;opacity:.8;}
+  /* Pin toggle in the Actions… list rows (right-aligned star) and the form's Pin button. */
+  .awpin{flex:0 0 auto;cursor:pointer;font-size:calc(13px*var(--fs));line-height:1;opacity:.25;filter:grayscale(1);padding:3px 5px;border-radius:5px;user-select:none;}
+  .awpin:hover{opacity:.75;background:var(--bg2);}
+  .awpin.on{opacity:1;filter:none;}
+  .awpinbtn{margin-right:auto;background:var(--bg2);color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:8px 12px;font-weight:600;font-size:calc(12px*var(--fs));cursor:pointer;}
+  .awpinbtn:hover{filter:brightness(1.1);}
+  .awpinbtn.on{color:var(--accent);border-color:var(--accent);}
   .badge{font-size:calc(10px*var(--fs));padding:2px 7px;border-radius:8px;background:rgba(255,255,255,0.08);color:var(--muted);}
   .badge.asleep{background:rgba(127,168,214,0.18);color:var(--accent2);}
   .badge.sleeptalk{background:rgba(201,161,74,0.18);color:var(--accent);}
@@ -528,6 +539,9 @@
       try{ document.getElementById("kc").focus(); }catch(e){}
       if(logPersist) setLogOpen(true);                                       // "Keep log open" -> reassert on every open
       if(document.body.classList.contains("logopen")) window.pwLogFetch("");  // refresh on reopen
+      // Warm the action registry if any pins exist, so a pinned ⋯ click already knows whether the
+      // action is param-less (fire) or needs input (open the form) without a first-click stall.
+      if(pwPins.length && pwActions === null && !pwActionsLoading){ pwActionsLoading = true; window.pwActionsFetch(); }
     } else {
       // Closing: wipe the compose box. The Shift+key close combo reaches CEF too (keys aren't
       // captured), so its printable character leaks into the box via the type-to-compose path;
@@ -537,6 +551,12 @@
         var tb=document.getElementById("text"); if(tb) tb.value="";
         nav.act=null; clearActHighlight(); refreshButtons();
         closeCtxMenu();
+        // Snap the persistent log back to the newest message. If you scrolled up to read history
+        // while the panel was open, collapsing to the dot should return you to the live tail rather
+        // than leaving it parked mid-history. Deferred to the next frame: setting scrollTop during
+        // the .open class-change recalc doesn't stick in CEF. (renderLog also force-pins the log to
+        // the bottom whenever the panel is closed, covering any later poll re-render.)
+        requestAnimationFrame(function(){ try{ var ll=document.getElementById("logList"); if(ll) ll.scrollTop=ll.scrollHeight; }catch(_){} });
       }catch(e){}
     }
   };
@@ -647,7 +667,10 @@
       }
       list.appendChild(buildLogRow(ev));
     });
-    if(nearBottom) list.scrollTop=list.scrollHeight;   // only auto-follow if you were at the bottom
+    // Auto-follow to the newest line if you were already at the bottom -- OR whenever the panel is
+    // collapsed: a closed log is a non-interactive live tail (pointer-events:none), so there's no
+    // "reading history" to preserve; it should always sit on the latest message.
+    if(nearBottom || !document.body.classList.contains("open")) list.scrollTop=list.scrollHeight;
     // Re-apply the keyboard cursor after a rebuild (manual Refresh / reopen), and
     // honour a pending "→ select latest" that opened the log a moment ago.
     if(nav._focusLatestOnLoad){
@@ -1017,6 +1040,43 @@
   var actionZ = 10050;         // z-index counter for bring-to-front
   var awLastSize = null;       // {w,h} of the last resized window -> new windows reuse it
 
+  // ---- pinned actions: user-curated quick-access. Pinning an action surfaces it as a one-click
+  // item on every actor's ⋯ menu, so common actions don't need a trip through the full launcher.
+  // Param-LESS actions fire immediately on click; actions that need input open their Actions… form
+  // (pre-selected on that actor) so you fill/confirm the params. Global, persisted. Pins store only
+  // the action name -- per-action param values are remembered separately (pwActionArgs) and prefill
+  // the form every time, so you're not re-typing. One pin per action name.
+  var pwPins = [];
+  try{ var _pp = JSON.parse(localStorage.getItem("pwPinnedActions")||"[]"); if(Array.isArray(_pp)) pwPins = _pp; }catch(e){}
+  function savePins(){ try{ localStorage.setItem("pwPinnedActions", JSON.stringify(pwPins)); }catch(e){} }
+  function pinIndex(name){ for(var i=0;i<pwPins.length;i++){ if(pwPins[i] && pwPins[i].action===name) return i; } return -1; }
+  function isPinned(name){ return pinIndex(name) >= 0; }
+  function togglePin(name){ var i=pinIndex(name); if(i>=0){ pwPins.splice(i,1); } else { pwPins.push({ action:name }); } savePins(); }
+
+  // Last-used args per action name (global) -> prefill the form next time it's opened. Saved on
+  // Execute (and seeded when you pin from a filled-in form).
+  var pwActionArgs = {};
+  try{ var _aa = JSON.parse(localStorage.getItem("pwActionLastArgs")||"{}"); if(_aa && typeof _aa==="object") pwActionArgs = _aa; }catch(e){}
+  function getActionArgs(name){ var v = pwActionArgs[name]; return (v && typeof v==="object") ? v : {}; }
+  function saveActionArgs(name, args){ pwActionArgs[name] = args || {}; try{ localStorage.setItem("pwActionLastArgs", JSON.stringify(pwActionArgs)); }catch(e){} }
+
+  // Does this action need the form (≥1 user-fillable param / a category intent), or can it fire in
+  // one click? speaker/static params are auto-supplied, so they don't count as input.
+  function actionNeedsInput(a){
+    if(!a) return true;
+    if(a.category_name === "SUB_CATEGORY") return true;   // routes through an LLM drilldown -> needs an intent
+    var ps = pwActionParams(a) || [];
+    for(var i=0;i<ps.length;i++){ var pm=ps[i]; if(pm && pm.mapping!=="speaker" && pm.mapping!=="static") return true; }
+    return false;
+  }
+  // Fire a pinned action from the ⋯ menu. Param-less -> one click. Needs input -> open its form on
+  // this actor (prefilled from last use). Registry not loaded yet -> open the plain launcher.
+  function firePinnedAction(n, name){
+    var a = scFindAction(name);
+    if(a && !actionNeedsInput(a)){ quickAction(n, name, getActionArgs(name)); return; }
+    openActionWindow(n, a ? name : null);
+  }
+
   window.pwSetActions = function(json){
     pwActionsLoading = false;
     try{ var p = JSON.parse(json); pwActions = Array.isArray(p) ? p : (p && (p.actions||p.data||p.items)) || []; }
@@ -1100,9 +1160,9 @@
     if(scenWin && scenEdit) renderScen();   // a fetched action description just resolved
   };
 
-  function openActionWindow(n){
+  function openActionWindow(n, focusName){
     if(!n || !n.id) return;
-    if(actionWins[n.id]){ actionWins[n.id].focus(); return; }    // one per actor -> focus existing
+    if(actionWins[n.id]){ actionWins[n.id].focus(); if(focusName && actionWins[n.id].showForm) actionWins[n.id].showForm(focusName); return; }    // one per actor -> focus existing (jump to the action if asked)
     if(pwActions === null && !pwActionsLoading){ pwActionsLoading = true; window.pwActionsFetch(); }   // lazy first fetch
     window.pwActionsEligible(n.id + "|" + (n.uuid||""));
 
@@ -1184,9 +1244,13 @@
         });
         if(!list.length){ L.innerHTML = '<div class="awempty">No matching actions.</div>'; return; }
         list.forEach(function(a){
+          var nm = pwActionName(a);
           var row = document.createElement("div"); row.className = "awrow";
-          row.innerHTML = '<div class="awrowmain"><div class="awname">'+esc(pwActionName(a))+'</div><div class="awdesc">'+esc(pwClip(pwResolveDesc(a.description||""), 90))+'</div></div>';
-          row.onclick = function(){ renderForm(a); };
+          row.innerHTML = '<div class="awrowmain"><div class="awname">'+esc(nm)+'</div><div class="awdesc">'+esc(pwClip(pwResolveDesc(a.description||""), 90))+'</div></div>'
+            + '<div class="awpin'+(isPinned(nm)?' on':'')+'" title="Pin to the ⋯ quick menu">📌</div>';
+          row.querySelector(".awrowmain").onclick = function(){ renderForm(a); };
+          var pinEl = row.querySelector(".awpin");
+          pinEl.onclick = function(e){ e.stopPropagation(); togglePin(nm); pinEl.classList.toggle("on", isPinned(nm)); };
           L.appendChild(row);
         });
         if(eligible === null){ var note=document.createElement("div"); note.className="awempty"; note.style.opacity=".6"; note.textContent="Showing all (eligibility pending)."; L.appendChild(note); }
@@ -1201,6 +1265,7 @@
       var form = body.querySelector(".awform");
       var params = pwActionParams(a);
       var getters = [];   // {name, get}
+      var last = getActionArgs(pwActionName(a));   // last-used values -> prefill each field
 
       var rdesc = pwResolveDesc(a.description||""); if(rdesc){ var fd=document.createElement("div"); fd.className="awfulldesc"; fd.textContent=rdesc; form.appendChild(fd); }
 
@@ -1216,6 +1281,7 @@
         var cf = document.createElement("div"); cf.className = "awfield";
         cf.innerHTML = '<div class="awlabel">intent <span class="awhint">&middot; describe the order; SkyrimNet picks the specific action</span></div>';
         var ci = document.createElement("input"); ci.className = "awinput"; ci.placeholder = "e.g. tell them to wait here";
+        if(last.intent!=null) ci.value = last.intent;
         wireTyping(ci); cf.appendChild(ci); form.appendChild(cf);
         getters.push({ name:"intent", get:function(){ return ci.value.trim(); } });
       } else {
@@ -1233,32 +1299,37 @@
         // itemName), so this is the reliable signal -> render a cast dropdown.
         var isActor = pm.nearby || pm.type === "actor" || pm.type === "form" || /^ak[A-Z]/.test(pm.name);
         if(isActor){
-          // Editable combobox: a free-text <input> backed by a <datalist> of the nearby cast.
-          // Pick a suggested name OR type any actor name (SkyrimNet resolves by display name,
-          // and the target may be someone not in the local cast). Value = the string. Defaults
-          // to the current To target's name.
-          var dlId = "awdl_" + (n.id||"x").replace(/[^a-z0-9]/gi,"") + "_" + getters.length;
-          ctrl = document.createElement("input"); ctrl.className = "awinput"; ctrl.setAttribute("list", dlId);
-          ctrl.placeholder = pm.optional ? "optional — name" : "actor name";
-          var dl = document.createElement("datalist"); dl.id = dlId;
-          state.npcs.forEach(function(np){ var o = document.createElement("option"); o.value = (np.name||"").replace(" (you)",""); dl.appendChild(o); });
-          f.appendChild(dl);
-          if(state.targetName && state.targetName !== "none") ctrl.value = state.targetName;
+          // Real <select> dropdown of the nearby cast. (Was an <input> + <datalist> combobox, but
+          // CEF doesn't render the datalist suggestion list -> it just looked like a plain text box.)
+          // Value = the display name (SkyrimNet resolves by name). Optional params get a blank
+          // "— none —" entry; an off-cast prefilled name is injected so it stays selectable.
+          ctrl = document.createElement("select"); ctrl.className = "awsel";
+          var want = (last[pm.name]!=null && last[pm.name]!=="") ? String(last[pm.name])
+                   : ((state.targetName && state.targetName !== "none") ? state.targetName : "");
+          var opts = [];
+          if(pm.optional) opts.push("");
+          state.npcs.forEach(function(np){ opts.push((np.name||"").replace(" (you)","")); });
+          if(want && opts.indexOf(want) < 0) opts.push(want);   // keep a prefilled off-cast name selectable
+          opts.forEach(function(v){ var o=document.createElement("option"); o.value=v; o.textContent=(v===""?"— none —":v); ctrl.appendChild(o); });
+          ctrl.value = want;
           get = function(){ return ctrl.value.trim(); };
         } else if(pm.options){
           ctrl = document.createElement("select"); ctrl.className = "awsel";
           pm.options.forEach(function(v){ var o=document.createElement("option"); o.value=String(v); o.textContent=String(v); ctrl.appendChild(o); });
+          if(last[pm.name]!=null) ctrl.value = String(last[pm.name]);
           get = function(){ return ctrl.value; };
         } else if(pm.type === "bool" || pm.type === "boolean"){
           ctrl = document.createElement("select"); ctrl.className = "awsel";
           ["true","false"].forEach(function(v){ var o=document.createElement("option"); o.value=v; o.textContent=v; ctrl.appendChild(o); });
+          if(last[pm.name]!=null) ctrl.value = String(last[pm.name]);
           get = function(){ return ctrl.value === "true"; };
         } else {
           ctrl = document.createElement("input");
           ctrl.className = "awinput";
           ctrl.type = (pm.type==="int"||pm.type==="float"||pm.type==="number"||pm.type==="integer") ? "number" : "text";
           ctrl.placeholder = (pm.optional ? "optional" : (pm.type || "value"));
-          if(pm.def!=="" && pm.def!=null) ctrl.value = pm.def;
+          if(last[pm.name]!=null && last[pm.name]!=="") ctrl.value = last[pm.name];   // last-used wins over the schema default
+          else if(pm.def!=="" && pm.def!=null) ctrl.value = pm.def;
           get = function(){
             var v = ctrl.value;
             if(ctrl.type==="number"){ if(v==="") return null; return v.indexOf(".")>=0 ? parseFloat(v) : parseInt(v,10); }
@@ -1272,12 +1343,33 @@
       });
       }
 
-      var bar = document.createElement("div"); bar.className = "awexecbar";
-      var btn = document.createElement("button"); btn.className = "awexec"; btn.textContent = "Execute";
-      btn.onclick = function(){
+      // Collect the current form values into an args object (shared by Execute and Pin).
+      function collectArgs(){
         var args = {};
         getters.forEach(function(g){ if(g.name){ var v=g.get(); if(v!==null && v!==undefined && v!=="") args[g.name]=v; } });
-        send("execaction|" + n.id + "|" + pwActionName(a) + "|" + JSON.stringify(args));
+        return args;
+      }
+
+      var bar = document.createElement("div"); bar.className = "awexecbar";
+      // Pin this action to the ⋯ quick menu. Param-less actions become one-click there; ones with
+      // params re-open this form (prefilled) on click. Pinning also seeds the prefill from whatever
+      // you've got entered right now, so the first quick-open is already filled in.
+      var aName = pwActionName(a);
+      var pinBtn = document.createElement("button"); pinBtn.className = "awpinbtn" + (isPinned(aName)?" on":"");
+      pinBtn.textContent = isPinned(aName) ? "📌 Pinned" : "📌 Pin";
+      pinBtn.title = "Show this action on every actor's ⋯ menu (param-less = one click; otherwise re-opens this form)";
+      pinBtn.onclick = function(){
+        if(isPinned(aName)){ togglePin(aName); }                       // unpin
+        else { togglePin(aName); saveActionArgs(aName, collectArgs()); }  // pin + seed the prefill
+        var on = isPinned(aName);
+        pinBtn.classList.toggle("on", on); pinBtn.textContent = on ? "📌 Pinned" : "📌 Pin";
+      };
+      bar.appendChild(pinBtn);
+      var btn = document.createElement("button"); btn.className = "awexec"; btn.textContent = "Execute";
+      btn.onclick = function(){
+        var args = collectArgs();
+        saveActionArgs(aName, args);   // remember these values for next time (prefill)
+        send("execaction|" + n.id + "|" + aName + "|" + JSON.stringify(args));
         btn.textContent = "Sent ✓"; setTimeout(function(){ btn.textContent="Execute"; }, 900);
       };
       bar.appendChild(btn); form.appendChild(bar);
@@ -1285,8 +1377,11 @@
 
     actionWins[n.id] = { renderList: renderList, focus: focus,
       refresh: function(){ if(!body.querySelector(".awform")) renderList(); },   // template arrived -> redraw list (form keeps its inputs)
-      setEligible: function(names){ eligible = (names && names.length) ? names : null; if(!body.querySelector(".awform")) renderList(); } };
-    renderList();
+      setEligible: function(names){ eligible = (names && names.length) ? names : null; if(!body.querySelector(".awform")) renderList(); },
+      showForm: function(name){ var a = scFindAction(name); if(a) renderForm(a); } };   // jump straight to an action's form
+    // Open on the requested action's form (a pinned action that needs input), else the list.
+    var fa = focusName ? scFindAction(focusName) : null;
+    if(fa){ renderForm(fa); } else { renderList(); }
   }
 
   // ===== Scenario sequencer ====================================================
@@ -2083,10 +2178,17 @@
   //      remove buttons. The DLL reads every *.json fragment in
   //      Data/SKSE/Plugins/SNPlaywright/buttons/ (MO2/VFS-merged, so any mod can drop one)
   //      and pushes them here via pwSetMenu as an array-of-arrays we flatten. If nothing is
-  //      pushed (old install / read failed) we fall back to the built-in default below, which
-  //      includes the sleep buttons -- so existing setups keep working unchanged.
-  //   item: { id, label, labelSelf?, bg?, fg?, showWhen? }
-  //     id        action token; firing sends "id|npcId|" as the PW_PrismaCommand payload.
+  //      pushed (old install / read failed) we fall back to the built-in default below (Prompt).
+  //   item: { id, label, labelSelf?, bg?, fg?, showWhen?, bottom?, action?, args? }
+  //     bottom    true = pin this item below the built-in Think/Actions block (for rarely-used
+  //               items); default false = render up top with the main items.
+  //     action    name of a SkyrimNet registered action. When set, clicking the button fires
+  //               that action on this actor (execaction, via SkyrimNetApi.ExecuteAction) instead
+  //               of sending the id|npcId ModEvent command -- a one-click Actions… launcher.
+  //     args      fixed params object passed to that action, e.g. {"emotion":"angry"}. Omit for
+  //               none; the action uses its own defaults for anything not supplied.
+  //     id        button token; a command button fires "id|npcId|" as the PW_PrismaCommand
+  //               payload. (Ignored for firing when cfg.action is set; still the DOM/nav key.)
   //     label     button text (labelSelf overrides it on the player's own row).
   //     bg / fg   optional colors: bg = "#RRGGBB" or "#RRGGBBAA" (alpha), fg = text color.
   //     showWhen  comma-separated AND-list of tokens; empty = always. Each token may be
@@ -2095,10 +2197,7 @@
   //   A 3rd-party script handles its own id by also RegisterForModEvent("PW_PrismaCommand")
   //   and matching field 0 of strArg. See buttons/README.md for the full guide.
   var PW_MENU_DEFAULT = [
-    { id:"prompt",    label:"Prompt", labelSelf:"Prompt (you)" },
-    { id:"sleep",     label:"Deep Sleep", showWhen:"awake",  bg:"#7a2b2b66", fg:"#e8a0a0" },
-    { id:"sleeptalk", label:"Sleep-talk",  showWhen:"awake" },
-    { id:"wake",      label:"Wake",        showWhen:"asleep" }
+    { id:"prompt",    label:"Prompt", labelSelf:"Prompt (you)" }
   ];
   var pwMenu = PW_MENU_DEFAULT;
   window.pwSetMenu = function(json){
@@ -2148,40 +2247,75 @@
     var m = document.getElementById("ctxMenu");
     state.ctxNpc = n.id;   // remember whose menu this is, so a list refresh can auto-close it when they leave
     m.innerHTML = "";
-    pwMenu.forEach(function(cfg){
-      if(!cfg || !cfg.id || !pwShow(cfg, n)) return;
-      if(n.virtual && cfg.id !== "prompt") return;   // virtual entities: only Prompt from the data items
+    // Render one data-driven menu item (honours showWhen + the virtual-entity rule). Returns
+    // true if it actually appended, so the bottom block can tell whether it needs a separator.
+    function pwAddItem(cfg){
+      if(!cfg || !cfg.id || !pwShow(cfg, n)) return false;
+      // An action button (cfg.action set) fires a SkyrimNet registered action via execaction --
+      // that's disallowed for virtual entities, same as the built-in Actions… launcher. A plain
+      // button (ModEvent command) on a VE is still limited to Prompt.
+      if(n.virtual && (cfg.action || cfg.id !== "prompt")) return false;
       var d = document.createElement("div");
       d.className = "ctxitem";
       d.textContent = (n.player && cfg.labelSelf) ? cfg.labelSelf : (cfg.label || cfg.id);
       if(cfg.bg) d.style.background = cfg.bg;
       if(cfg.fg) d.style.color = cfg.fg;
-      var act = cfg.id;
-      d.onclick = function(e){ e.stopPropagation(); closeCtxMenu(); quickFire(act, n); };
+      var act = cfg.id, action = cfg.action, args = cfg.args;
+      d.onclick = function(e){
+        e.stopPropagation(); closeCtxMenu();
+        // cfg.action -> fire that SkyrimNet action on this actor (n = the performer/originator),
+        // exactly like the Actions… launcher's Execute button. cfg.args supplies fixed params
+        // (omit for none). Otherwise fall back to the plain id|npcId ModEvent command.
+        if(action){ quickAction(n, action, args); } else { quickFire(act, n); }
+      };
       m.appendChild(d);
-    });
-    // Built-in capabilities for this actor (always present, after the data-driven items). Virtual
-    // entities get none of these: LLM-think (musethink/GenerateNPCThought) has no ByUUID variant and
-    // the action launcher (execaction) isn't allowed for them -- so we skip the separator too.
-    if(!n.virtual){
-    var sep = document.createElement("div"); sep.className = "ctxsep"; m.appendChild(sep);
-    // Think to Self: autonomous thought from SkyrimNet's LLM (NPC -> GenerateNPCThought,
-    // player row -> TriggerPlayerThought). Only meaningful while awake. quickFire sends
-    // "musethink|<id>|", so the target resolves to this exact actor.
-    if(n.state !== "asleep" && n.state !== "sleeptalk"){
+      return true;
+    }
+    // TOP BLOCK: the data items (Prompt + any non-bottom fragment/action buttons), then Think to
+    // Self. Menu layout: [Prompt, Think] · separator · [Actions…, pinned actions] · [bottom items].
+    var botItems = [];
+    pwMenu.forEach(function(cfg){ if(cfg && cfg.bottom) botItems.push(cfg); else pwAddItem(cfg); });
+    // Think to Self: autonomous thought from SkyrimNet's LLM (NPC -> GenerateNPCThought, player row
+    // -> TriggerPlayerThought). Only meaningful while awake; not for virtual entities (no ByUUID
+    // GenerateNPCThought variant). Sits with Prompt in the top block.
+    if(!n.virtual && n.state !== "asleep" && n.state !== "sleeptalk"){
       var dm = document.createElement("div");
       dm.className = "ctxitem";
       dm.textContent = n.player ? "Think to Self (you)" : "Think to Self";
       dm.onclick = function(e){ e.stopPropagation(); closeCtxMenu(); quickFire("musethink", n); };
       m.appendChild(dm);
     }
-    // The SkyrimNet action launcher for this actor: opens a persistent, per-actor window.
-    var da = document.createElement("div");
-    da.className = "ctxitem ctxaction";
-    da.textContent = "Actions…";
-    da.onclick = function(e){ e.stopPropagation(); closeCtxMenu(); openActionWindow(n); };
-    m.appendChild(da);
-    }   // end !n.virtual built-in capabilities
+    // SECOND BLOCK (non-virtual only): a separator, then the Actions… launcher, then the pinned
+    // quick-actions. Virtual entities get none of this (execaction / LLM-think aren't allowed).
+    if(!n.virtual){
+      var sep = document.createElement("div"); sep.className = "ctxsep"; m.appendChild(sep);
+      // The SkyrimNet action launcher for this actor: opens a persistent, per-actor window.
+      var da = document.createElement("div");
+      da.className = "ctxitem ctxaction";
+      da.textContent = "Actions…";
+      da.onclick = function(e){ e.stopPropagation(); closeCtxMenu(); openActionWindow(n); };
+      m.appendChild(da);
+      // Pinned SkyrimNet actions -> quick items (curated via each action's Actions… pin). Param-less
+      // ones fire on click; ones needing input open their prefilled form (see firePinnedAction).
+      // ExecuteAction runs irrespective of eligibility, so we show all pins rather than gating per-state.
+      pwPins.forEach(function(p){
+        if(!p || !p.action) return;
+        var d = document.createElement("div"); d.className = "ctxitem pinned";
+        d.textContent = p.action;
+        d.title = "SkyrimNet action — fires on click (opens a form first if it needs details)";
+        d.onclick = function(e){ e.stopPropagation(); closeCtxMenu(); firePinnedAction(n, p.action); };
+        m.appendChild(d);
+      });
+    }
+    // Bottom-pinned data items (fragment buttons flagged {"bottom":true}): a separator, then the
+    // items, at the very end. Skipped for virtual entities. Separator only if something's visible.
+    if(!n.virtual && botItems.length){
+      var bsep = document.createElement("div"); bsep.className = "ctxsep";
+      m.appendChild(bsep);
+      var drew = false;
+      botItems.forEach(function(cfg){ if(pwAddItem(cfg)) drew = true; });
+      if(!drew) m.removeChild(bsep);   // nothing visible -> drop the dangling separator
+    }
     // Anchor below the ⋯, clamped to the viewport.
     var r = anchorEl.getBoundingClientRect();
     m.classList.add("open");                       // show first so we can measure
@@ -2202,6 +2336,16 @@
     send(act + "|" + n.id + "|");
     // Always re-pull the cast so any state/badge change shows -- and so the next menu open sees
     // fresh state even while the game is paused (the 1s auto-poll is gated off while paused).
+    scheduleRefresh();
+  }
+
+  // Fire a SkyrimNet registered action from a ⋯ button (cfg.action). Same payload the Actions…
+  // launcher's Execute button sends: execaction|<performerId>|<actionName>|<argsJson>. n is the
+  // performer/originator. `args` is a fixed params object from the button config (blank when
+  // absent) -- the action falls back to its own defaults for anything not supplied here.
+  function quickAction(n, action, args){
+    var a = (args && typeof args === "object") ? args : {};
+    send("execaction|" + n.id + "|" + action + "|" + JSON.stringify(a));
     scheduleRefresh();
   }
 
