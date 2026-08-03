@@ -137,6 +137,13 @@ namespace
     std::mutex               g_pinnedMutex;
     std::vector<std::string> g_pinnedUuids;       // UUIDs in SkyrimNet's "Pinned" group; guarded by g_pinnedMutex
 
+    // SkyrimNet's ActorFilter.RaceBlacklist (race EDITOR IDs, e.g. "WolfRace", "ManakinRace"), mirrored
+    // from /config?api=get&name=ActorFilter. SkyrimNet's own nearby-actors already applies this, so it
+    // only matters for the all-actors LOCAL enumeration, which bypasses SkyrimNet entirely and would
+    // otherwise list wolves, dogs and mannequins as puppetable cast.
+    std::mutex               g_raceBlMutex;
+    std::vector<std::string> g_raceBlacklist;     // guarded by g_raceBlMutex
+
     constexpr const char* EVT_COMMAND = "PW_PrismaCommand";  // DLL -> Papyrus (action payload)
     constexpr float       UNITS_PER_M = 70.0f;
     constexpr const char* INI_PATH = "Data\\SKSE\\Plugins\\SNPlaywright.ini";
@@ -867,6 +874,99 @@ namespace
         return out;
     }
 
+    // Split the JSON array of STRINGS that follows "key" into its elements (quote/escape aware).
+    // Returns [] if the key is missing or the value is null (SkyrimNet writes null, not [], for
+    // an unset filter list).
+    std::vector<std::string> JsonStringsInArray(const std::string& s, const char* key)
+    {
+        std::vector<std::string> out;
+        const size_t kp = s.find(key);
+        if (kp == std::string::npos) {
+            return out;
+        }
+        const size_t lb = s.find('[', kp);
+        if (lb == std::string::npos) {
+            return out;
+        }
+        // Guard against matching a later array when this key's value is null.
+        const size_t colon = s.find(':', kp + std::char_traits<char>::length(key) - 1);
+        if (colon != std::string::npos) {
+            size_t v = colon + 1;
+            while (v < s.size() && (s[v] == ' ' || s[v] == '\t' || s[v] == '\n' || s[v] == '\r')) {
+                ++v;
+            }
+            if (v < s.size() && s[v] != '[') {
+                return out;  // null / non-array value
+            }
+        }
+        for (size_t i = lb + 1; i < s.size(); ++i) {
+            if (s[i] == ']') {
+                break;
+            }
+            if (s[i] != '"') {
+                continue;
+            }
+            std::string cur;
+            bool esc = false;
+            for (++i; i < s.size(); ++i) {
+                const char c = s[i];
+                if (esc) {
+                    cur += c;
+                    esc = false;
+                } else if (c == '\\') {
+                    esc = true;
+                } else if (c == '"') {
+                    break;
+                } else {
+                    cur += c;
+                }
+            }
+            if (!cur.empty()) {
+                out.push_back(cur);
+            }
+        }
+        return out;
+    }
+
+    // Is this actor's race on SkyrimNet's RaceBlacklist? Race EDITOR IDs are retained at runtime
+    // (TESRace stores formEditorID natively -- no po3_Tweaks needed), so we compare those directly.
+    // Case-insensitive: EditorIDs are case-insensitive in the CK.
+    bool IsRaceBlacklisted(RE::Actor* a_actor)
+    {
+        if (!a_actor) {
+            return false;
+        }
+        auto* race = a_actor->GetRace();
+        if (!race) {
+            return false;
+        }
+        const char* eid = race->GetFormEditorID();
+        if (!eid || !eid[0]) {
+            return false;  // unknown race -> don't filter (fail open, same as SkyrimNet's blacklist mode)
+        }
+        std::lock_guard<std::mutex> lk(g_raceBlMutex);
+        for (const auto& b : g_raceBlacklist) {
+            if (_stricmp(b.c_str(), eid) == 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Mirror SkyrimNet's ActorFilter.RaceBlacklist. Runs OFF the main thread (HTTP).
+    void FetchActorFilterBlocking()
+    {
+        const std::string resp = HttpRequest(L"GET", "/config?api=get&name=ActorFilter", "");
+        if (resp.empty() || resp.find("RaceBlacklist") == std::string::npos) {
+            return;  // server off / bad response -> keep last good list
+        }
+        auto races = JsonStringsInArray(resp, "\"RaceBlacklist\"");
+        {
+            std::lock_guard<std::mutex> lk(g_raceBlMutex);
+            g_raceBlacklist.swap(races);
+        }
+    }
+
     // Pull SkyrimNet's nearby/addressable cast and cache it in g_scene. Runs OFF the main thread (HTTP).
     //
     // /game-data?api=nearby-actors is a lightweight, reliable data query (unlike the render-template
@@ -916,6 +1016,7 @@ namespace
         g_sceneValid.store(true);
         g_lastSceneOk.store(GetTickCount64());  // stamp success -> BuildNpcJson can flag a stale (frozen) list
         FetchPinnedBlocking();  // refresh SkyrimNet's "Pinned" group alongside the cast (cheap localhost)
+        FetchActorFilterBlocking();  // refresh the race blacklist (all-actors mode honours it)
         FetchVirtualBlocking(); // refresh enabled virtual entities alongside the cast (cheap localhost)
     }
 
@@ -1051,6 +1152,11 @@ namespace
                         break;
                     }
                 }
+                // SkyrimNet reports actors it can't resolve as the literal name "Unknown" (its own
+                // uuid_mappings store them that way, with no bio). Mirroring that verbatim puts
+                // useless "Unknown" rows in the cast, so prefer the engine's real display name and
+                // drop the row entirely when neither side can name it.
+                std::string nm = sa.name;
                 if (auto* a = RE::TESForm::LookupByID<RE::Actor>(sa.formID)) {
                     du = ppos.GetDistance(a->GetPosition());
                     if (g_facAsleep && a->IsInFaction(g_facAsleep)) {
@@ -1060,11 +1166,25 @@ namespace
                     }
                     follower = a->IsPlayerTeammate();
                     fx = BuildFactionTags(a);
+                    // SkyrimNet's nearby-actors does NOT apply ActorFilter.RaceBlacklist, so honour it
+                    // here too -- otherwise blacklisted races reappear through SkyrimNet's own list.
+                    if (IsRaceBlacklisted(a)) {
+                        continue;
+                    }
+                    if (nm.empty() || nm == "Unknown") {
+                        const char* dn = a->GetDisplayFullName();
+                        if (dn && dn[0]) {
+                            nm = dn;
+                        }
+                    }
+                }
+                if (nm.empty() || nm == "Unknown") {
+                    continue;  // unnameable by both SkyrimNet and the engine -> not addressable cast
                 }
                 char idbuf[16];
                 std::snprintf(idbuf, sizeof(idbuf), "0x%08X", sa.formID);
                 entries.push_back(NpcEntry{
-                    JsonEsc(sa.name.c_str()),
+                    JsonEsc(nm.c_str()),
                     idbuf,
                     static_cast<int>(du / UNITS_PER_M + 0.5f),
                     st,
@@ -1107,6 +1227,9 @@ namespace
                     const char* dn = a->GetDisplayFullName();
                     if (!dn || !dn[0]) {
                         continue;  // named actors only -- generics have names; blank-name rows aren't addressable
+                    }
+                    if (IsRaceBlacklisted(a)) {
+                        continue;  // respect SkyrimNet's ActorFilter.RaceBlacklist (wolves, dogs, mannequins...)
                     }
                     const float du = ppos.GetDistance(a->GetPosition());
                     if (du > lr) {

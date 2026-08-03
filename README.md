@@ -1,4 +1,4 @@
-# Playwright — v0.13.0
+# Playwright — v0.14.0
 
 ![Playwright — Direct the Scene](mod/fomod/playwright.jpg)
 
@@ -68,6 +68,15 @@ crosshair aiming, multi-word names just work.
 > sleep leaves a non-essential NPC fragile, so consider disabling that one). Smaller touches: the
 > conversation log **snaps to the newest message** when you collapse the panel, and the rarely-used
 > **sleep/wake buttons moved to the bottom** of the ⋯ menu.
+
+> **v0.14.0** adds **sent-line history**: every line you send is remembered, so click **↺ History**
+> (next to Transform) to see them and put one straight back in the box — or press **Ctrl+↑/↓** while
+> composing to walk them without touching the mouse (Ctrl+↓ past the newest restores the draft you
+> were writing). Persists across sessions. Also fixes the cast list: Playwright now honours
+> SkyrimNet's **`ActorFilter.RaceBlacklist`** (SkyrimNet's own nearby-actors query doesn't apply it,
+> so blacklisted races — wolves, dogs, mannequins — were showing up), and actors SkyrimNet can't
+> name no longer appear as a row literally called **"Unknown"** — the game's real display name is
+> used instead, and anything neither side can name is dropped.
 
 ## The As / To model
 

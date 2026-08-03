@@ -303,6 +303,25 @@
   }
   .ctxmenu.open{display:flex;}
   body:not(.open) .ctxmenu{display:none;}  /* never show the action menu while the panel is collapsed */
+  /* Sent-line history popup: same floating-menu idiom as .ctxmenu, but wider and wrapping
+     (lines are long prose, not short command labels). Anchored above the compose box. */
+  .histmenu{
+    position:fixed;display:none;flex-direction:column;width:min(430px,88vw);max-height:46vh;overflow-y:auto;
+    background:var(--bg);border:1px solid var(--line);border-radius:8px;
+    box-shadow:0 10px 32px rgba(0,0,0,0.6);padding:4px;z-index:10000;pointer-events:auto;
+  }
+  .histmenu.open{display:flex;}
+  body:not(.open) .histmenu{display:none;}
+  .histitem{display:flex;gap:8px;align-items:baseline;font-size:calc(12px*var(--fs));padding:7px 10px;
+    border-radius:5px;cursor:pointer;color:var(--fg);}
+  .histitem:hover{background:var(--bg2);color:var(--accent);}
+  .histitem .ha{flex:0 0 auto;font-size:calc(10px*var(--fs));text-transform:uppercase;letter-spacing:0.5px;color:var(--accent2);min-width:52px;}
+  .histitem .ht{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.35;}
+  .histmenu .ctxsep{flex:0 0 auto;}
+  .histfoot{display:flex;justify-content:space-between;align-items:center;padding:4px 10px 2px;}
+  .histfoot span{font-size:calc(10px*var(--fs));color:var(--muted);}
+  .histfoot .hclear{font-size:calc(10px*var(--fs));color:var(--muted);cursor:pointer;}
+  .histfoot .hclear:hover{color:var(--danger);}
   .ctxitem{font-size:calc(12px*var(--fs));padding:8px 12px;border-radius:5px;cursor:pointer;color:var(--fg);white-space:nowrap;}
   /* Hover + keyboard highlight. filter:brightness is added so items with an inline bg/fg color
      (set by a button fragment) still get visible feedback -- inline styles override the var
@@ -410,7 +429,10 @@
     <textarea id="text" placeholder="Line / thought / scene event&hellip;"></textarea>
     <div class="target-line">
       <span>As: <b id="speakerName">You</b> &middot; To: <b id="targetName">none</b></span>
-      <div id="xformPill" class="pill" onclick="toggleTransform()" title="On: the LLM rephrases your text in-character (voiced/generated). Off: used literally / verbatim.">Transform: off</div>
+      <div style="display:flex;gap:7px;align-items:center;">
+        <div id="histPill" class="pill" onclick="toggleHistMenu(event)" title="Lines you've sent before — click one to put it back in the box. Ctrl+&uarr;/&darr; in the box cycles them.">&#8635; History</div>
+        <div id="xformPill" class="pill" onclick="toggleTransform()" title="On: the LLM rephrases your text in-character (voiced/generated). Off: used literally / verbatim.">Transform: off</div>
+      </div>
     </div>
     <div class="actions">
       <div class="actbtn" data-act="say"     data-need="text"        data-suboff="verbatim" data-subon="LLM voice"  onclick="fire(this)">Say<small>verbatim</small></div>
@@ -459,6 +481,7 @@
     <div class="krow"><span class="k"><span class="kkey">0</span></span><span class="kd">Toggle Transform mode</span></div>
     <div class="krow"><span class="k"><span class="kkey">A&hellip;Z</span></span><span class="kd">Start writing in the message box</span></div>
     <div class="krow"><span class="k"><span class="kkey">Enter</span></span><span class="kd">Send (arms Say if nothing is armed) &middot; <span class="kkey">Shift</span>+<span class="kkey">Enter</span> = new line</span></div>
+    <div class="krow"><span class="k"><span class="kkey">Ctrl</span>+<span class="kkey">&uarr;</span><span class="kkey">&darr;</span></span><span class="kd">In the box: walk previously sent lines (or click &#8635; History)</span></div>
 
     <div class="kgrp">General</div>
     <div class="krow"><span class="k"><span class="kkey">Esc</span></span><span class="kd">Cancel an edit / leave the box, then close the panel</span></div>
@@ -504,6 +527,7 @@
 
 <div id="dot" title="Playwright"></div>
 <div id="ctxMenu" class="ctxmenu"></div>
+<div id="histMenu" class="histmenu"></div>
 
 <script>
   // PrismaUI RegisterJSListener targets are FLAT globals (window.pwCommand, ...).
@@ -2402,10 +2426,101 @@
     var text = document.getElementById("text").value.trim();
     // payload: action|target|transform|speaker|text  (text last so it may contain '|')
     send(act + "|" + (state.target || "") + "|" + (state.transform ? "1" : "0") + "|" + (state.speaker || "") + "|" + text);
+    histPush(act, text);
     // clear the text box after a spoken/thought/narrate action
     document.getElementById("text").value = "";
     refreshButtons();
   }
+
+  // ---- sent-line history -------------------------------------------------------
+  // Every line you send is remembered so you can put it back in the box (re-say a catchphrase,
+  // fix a typo without retyping, reuse a long narration). Newest first, consecutive duplicates
+  // collapsed, capped so localStorage can't grow without bound. Persisted across sessions.
+  var HIST_MAX = 60;
+  var hist = [];
+  try{ var _h = JSON.parse(localStorage.getItem("pwSentHistory")||"[]"); if(Array.isArray(_h)) hist = _h; }catch(e){}
+  var histIdx = -1;    // cursor for Ctrl+Up/Down cycling; -1 = not cycling
+  var histDraft = "";  // the in-progress line, stashed when you start cycling so Ctrl+Down restores it
+
+  function histSave(){ try{ localStorage.setItem("pwSentHistory", JSON.stringify(hist)); }catch(e){} }
+  function histPush(act, text){
+    if(!text) return;
+    if(hist.length && hist[0].t === text && hist[0].a === act) return;   // don't stack repeats
+    hist.unshift({ a:act, t:text });
+    if(hist.length > HIST_MAX) hist.length = HIST_MAX;
+    histIdx = -1; histDraft = "";
+    histSave();
+  }
+  function histFill(text){
+    var tb = document.getElementById("text");
+    tb.value = text;
+    refreshButtons();
+    tb.focus();
+    try{ tb.setSelectionRange(tb.value.length, tb.value.length); }catch(e){}   // caret to end
+  }
+  // Ctrl+Up / Ctrl+Down walk the history from inside the box. Plain arrows are left alone --
+  // they move the caret (and while typing the DLL doesn't swallow them, so they reach CEF).
+  function histCycle(delta){
+    if(!hist.length) return;
+    var tb = document.getElementById("text");
+    if(histIdx === -1){
+      if(delta < 0) return;              // already at the live draft; nothing newer
+      histDraft = tb.value;              // stash what you were writing
+      histIdx = 0;
+    } else {
+      histIdx += delta;
+      if(histIdx < 0){                   // back past the newest -> restore the draft
+        histIdx = -1; histFill(histDraft); return;
+      }
+      if(histIdx > hist.length-1) histIdx = hist.length-1;
+    }
+    histFill(hist[histIdx].t);
+  }
+
+  function closeHistMenu(){ document.getElementById("histMenu").classList.remove("open"); }
+  function toggleHistMenu(ev){
+    if(ev) ev.stopPropagation();
+    var m = document.getElementById("histMenu");
+    if(m.classList.contains("open")){ closeHistMenu(); return; }
+    m.innerHTML = "";
+    if(!hist.length){
+      var em = document.createElement("div");
+      em.className = "histitem"; em.style.cursor = "default";
+      em.innerHTML = '<span class="ht" style="color:var(--muted);font-style:italic;">Nothing sent yet.</span>';
+      m.appendChild(em);
+    } else {
+      hist.forEach(function(h){
+        var it = document.createElement("div");
+        it.className = "histitem";
+        it.title = h.t;
+        var a = document.createElement("span"); a.className = "ha"; a.textContent = h.a || "";
+        var t = document.createElement("span"); t.className = "ht"; t.textContent = pwClip(h.t, 160);
+        it.appendChild(a); it.appendChild(t);
+        it.onclick = function(e){ e.stopPropagation(); histFill(h.t); closeHistMenu(); };
+        m.appendChild(it);
+      });
+      var sep = document.createElement("div"); sep.className = "ctxsep"; m.appendChild(sep);
+      var foot = document.createElement("div"); foot.className = "histfoot";
+      var lbl = document.createElement("span"); lbl.textContent = hist.length + " line" + (hist.length===1?"":"s");
+      var clr = document.createElement("span"); clr.className = "hclear"; clr.textContent = "Clear";
+      clr.onclick = function(e){ e.stopPropagation(); hist = []; histIdx = -1; histSave(); closeHistMenu(); };
+      foot.appendChild(lbl); foot.appendChild(clr); m.appendChild(foot);
+    }
+    // Anchor above the History pill, clamped to the viewport.
+    m.classList.add("open");
+    var p = document.getElementById("histPill").getBoundingClientRect();
+    var w = m.offsetWidth, h = m.offsetHeight;
+    var left = Math.max(6, Math.min(p.right - w, window.innerWidth - w - 6));
+    var top = p.top - h - 6;
+    if(top < 6) top = Math.min(p.bottom + 6, window.innerHeight - h - 6);
+    m.style.left = left + "px";
+    m.style.top = top + "px";
+  }
+  // Dismiss on any outside click (the pill's own handler stops propagation).
+  document.addEventListener("pointerdown", function(e){
+    var m = document.getElementById("histMenu");
+    if(m && m.classList.contains("open") && !m.contains(e.target)) closeHistMenu();
+  });
 
   function toggleDirector(){
     send("director||");
@@ -2500,6 +2615,13 @@
   // swallows nav keys while NOT typing.)
   textBox.addEventListener("keydown", function(e){
     if(e.key==="Tab"){ e.preventDefault(); return; }   // keep focus in the box; don't tab focus away
+    // Ctrl+Up/Down: walk previously sent lines back into the box. Ctrl (not plain arrows) so the
+    // caret keys keep working normally while composing multi-line text.
+    if(e.ctrlKey && (e.key==="ArrowUp" || e.key==="ArrowDown")){
+      e.preventDefault(); e.stopPropagation();
+      histCycle(e.key==="ArrowUp" ? 1 : -1);
+      return;
+    }
     if(e.key==="Enter" && !e.shiftKey){
       e.preventDefault();
       if(nav.act){ fireAct(nav.act); }
