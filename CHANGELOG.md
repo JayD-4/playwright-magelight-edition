@@ -1,0 +1,89 @@
+# Changelog
+
+All credit goes to levchimik, the original author of Playwright. This file lists what the Magelight
+Edition changes compared with levchimik's Playwright 0.14.0
+(https://github.com/levchimik/sn-playwright).
+
+## 0.14.0-magelight.1
+
+### Magelight UI instead of Prisma UI
+- SNPlaywright.dll talks to Magelight UI (1.11.0 or newer) through its C++ API (`plugin/src/MagelightHost.h`).
+  Prisma UI is no longer needed.
+- The panel page lives at `Data/Magelight/Playwright/views/panel/index.html` and registers as the Magelight
+  mod "Playwright", with a card in Magelight's mod list.
+- The panel pauses the game through Magelight's UI mode, and closes itself cleanly when Magelight takes UI
+  mode back (a load screen, Magelight's own toggle key).
+- Content hit-testing: clicks outside the panel go through, so the panel never blocks other Magelight pages
+  (SkyrimNet's own menu, SeverActions and others).
+- The MCM open/close key also closes the panel, whatever it is bound to: any key, any modifier key, or a
+  mouse button (in Magelight's UI mode the game's input list carries no keyboard events, so the DLL pushes
+  the binding to the page and the page closes on it).
+- Esc works in steps: it leaves the text box (or cancels a log edit) first, then closes an open menu
+  (the per-character menu, History, Settings, Controls), then closes the panel.
+- Navigation keys that Magelight hands only to the page still work, with duplicate key presses filtered.
+
+### Look and help
+- New "Nordic gold" look with bigger text and icons on the action buttons. The original look stays
+  available: Settings > Look > Classic.
+- Wider panel. Cast rows, the As / To line, the pills and the action buttons wrap instead of clipping or
+  overlapping, at any text size and resolution (tested up to 1.8x text and 4K).
+- First-run tutorial: a welcome card offers a one-minute guided tour of the panel (the cast, As / To,
+  [brackets], the actions, Transform and History, the Group pill, the per-character menu, add-on buttons,
+  scene switches, Scenarios, log, settings and the player's own open/close key). Replay it from
+  Settings > Help > Tutorial. The tour only shows the add-on buttons that are installed.
+
+### Say and scripted lines
+- A plain Say line (no brackets) is worded as the speaker's own line: they say it exactly as written and may
+  carry on their own thought, but never answer it as if someone else had said it to them.
+- Text in [square brackets] is a stage direction: the character acts it out (tone, mood, what they do) and
+  never reads it aloud, while the words outside the brackets are still spoken exactly. Works for actors and
+  for virtual entities.
+- New SkyrimNet add-on `playwright.magelight-edition` with a director's-lines prompt: only the character named
+  in a scripted line delivers it, word for word and once; everyone else reacts to it.
+
+### Scenes
+- Pacing: a beat now waits for the previous line's speech to actually play before the next one starts
+  (longer arm timeout, tail and grace periods).
+- A Reload button in the Scenarios list picks up scenario files added while the game is running.
+- A scene pauses SkyrimNet's GameMaster agent (`gamemaster.agentEnabled`) instead of its master switch
+  (`gamemaster.enabled`), which SkyrimNet only reads at startup: a scene still running when the game quit
+  used to leave every NPC silent after the next launch.
+- What a scene or Director Mode switches off is noted in
+  `Data/SKSE/Plugins/StorageUtilData/Playwright/scene_state.json` (PapyrusUtil) and switched back on at the
+  next load if the game quit first.
+
+### Group Director (new, included)
+- PWG_GroupDirector.esp (a light plugin) and the PWG_Group script.
+- The Group pill (off / followers / nearby): with it on, a Say is spoken as normal and then each follower
+  (or everyone nearby) answers it in turn; a Narrate makes each of them react in their own way, one after
+  another.
+- On the player's own row: Prompt all followers, Prompt everyone nearby, and Followers / Nearby moods
+  (angry, happy, sad, flirty, playful, scared).
+- On every character: Emote... (70 gestures from vanilla animations, with instrument music when Idle Animations
+  WheelMenu SE is installed), Stop emote and quick Mood buttons, through the hidden SkyrimNet action PWG_Emote.
+
+### Optional buttons for other mods (the installer ticks the ones whose mod is active)
+- SeverActions: Give gold, Give item, Take item, Pay Debt, Tie up, Stop fighting, Wait here, Follow me,
+  Frisk body, Loot body.
+- iActions: Have a drink, Have a meal, Stumble & fall.
+- SkyrimNet Paired Animations: Hug me, Feed on them (you).
+- Bathing in Skyrim - Renewed + its SkyrimNet / SeverActions plugins: Followers: bathe.
+- Hours Well Spent: a Spend time button (pass a few hours doing what you typed, with the person in To or As).
+- Wintersun + Wintersun SkyrimNet Integration: Summon (bring a god into the scene as a voice, no prayer
+  needed) and God says (the god speaks your line in their own voice). Adds a small light plugin,
+  PWG_Wintersun.esp.
+- Button fragments can now carry a feature marker, `{ "id": "...", "feature": "<name>", "showWhen": "never" }`,
+  which switches on footer buttons marked `data-feature="<name>"` instead of adding a menu row.
+
+### Fixes
+- The Sleep and Sleep-talk action descriptions no longer show garbled characters in SkyrimNet (the em dashes
+  in their text were stored double-encoded).
+- The local variable `action` is renamed so the scripts compile with the Creation Kit's own compiler.
+- The MCM's Require modifier toggle takes effect immediately (the binding is re-sent at once).
+
+### Removed
+- The optional SkyrimNet prompt overrides for the sleep extras (dream-speech shaping, keeping sleepers out of
+  conversations, forgetting what was said while asleep). They were copies of an older SkyrimNet's prompts
+  and would roll back SkyrimNet 1.4's own. Sleep, Sleep-talk and Wake still work.
+- The Prisma UI bridge (`PrismaUI_API.h`) and the old flat-layout packer (`tools/pack-fomod.ps1`, replaced by
+  `tools/pack.py`).

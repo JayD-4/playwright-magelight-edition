@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <fomod>
-    <Name>Playwright</Name>
-    <Author>levchimik</Author>
-    <Version>0.14.0</Version>
-    <Website>https://github.com/levchimik/sn-playwright</Website>
-    <Description>A scene-control / NPC-puppeteering toolkit for SkyrimNet. Direct who is "in" a scene, narrate it, and put words, thoughts, and sleep into your cast from an on-screen, fully keyboard-drivable PrismaUI control panel.
+    <Name>Playwright - Magelight Edition</Name>
+    <Author>levchimik (Playwright) - Magelight port and Group Director: Claude</Author>
+    <Version>0.14.0-magelight.1</Version>
+    <Website>https://github.com/JayD-4/playwright-magelight-edition</Website>
+    <Description>All credit goes to levchimik, the original author of Playwright.
 
-Requires: SKSE64, Address Library for SKSE Plugins, SkyUI (for the MCM), PrismaUI, SkyrimNet, and PapyrusUtil SE. Load AFTER SkyrimNet.</Description>
+Playwright, the scene-control and NPC-puppeteering toolkit for SkyrimNet, moved from Prisma UI to Magelight UI, with fixes and the Group Director add-on. Direct who is in a scene, narrate it, and put words, thoughts and sleep into your cast from an on-screen, keyboard-drivable control panel.
+
+Requires: SKSE64, Address Library for SKSE Plugins, SkyUI (for the MCM), Magelight UI 1.11.0 or newer, SkyrimNet 1.4 or newer, PapyrusUtil SE and powerofthree's Papyrus Extender. Load after SkyrimNet. Replaces the Prisma UI version of Playwright: remove that one first.</Description>
     <Groups>
         <element>Gameplay</element>
         <element>Companions</element>

@@ -1,0 +1,12 @@
+[
+  {"id": "qa_givegold", "label": "Give gold", "action": "GiveGold", "form": true, "showWhen": "player"},
+  {"id": "qa_giveitem", "label": "Give item…", "action": "GiveItem", "form": true, "showWhen": "npc,awake"},
+  {"id": "qa_takeitem", "label": "Take item…", "action": "TakeItem", "form": true, "showWhen": "npc,awake"},
+  {"id": "qa_gold", "label": "Pay Debt", "action": "CollectPayment", "form": true, "showWhen": "npc,awake"},
+  {"id": "qa_tieup", "label": "Tie up…", "action": "RestrainNPC", "form": true, "showWhen": "npc,awake", "bg": "#4a3b1f"},
+  {"id": "qa_stopfight", "label": "Stop fighting", "action": "CeaseFighting", "showWhen": "npc,awake"},
+  {"id": "qa_wait", "label": "Wait here", "action": "WaitForPlayerHere", "showWhen": "follower,awake", "bg": "#2d4f6e"},
+  {"id": "qa_follow", "label": "Follow me", "action": "ResumeFollowing", "showWhen": "follower,awake", "bg": "#2d4f6e"},
+  {"id": "qa_frisknamed", "label": "Frisk body…", "action": "SearchCorpse", "form": true, "showWhen": "npc,awake", "bottom": true},
+  {"id": "qa_lootnamed", "label": "Loot body…", "action": "LootCorpse", "form": true, "showWhen": "npc,awake", "bottom": true}
+]

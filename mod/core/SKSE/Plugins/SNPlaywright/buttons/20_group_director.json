@@ -1,0 +1,23 @@
+[
+  {"id": "pwg_followers", "label": "Prompt all followers", "labelSelf": "Prompt all followers", "showWhen": "player", "bg": "#2d4f6e"},
+  {"id": "pwg_nearby", "label": "Prompt everyone nearby", "labelSelf": "Prompt everyone nearby", "showWhen": "player", "bg": "#2d5e3a"},
+  {"id": "pwg_emote", "label": "Emote…", "action": "PWG_Emote", "form": true, "showWhen": "npc,awake", "bg": "#2d5e5e"},
+  {"id": "pwg_emotestop", "label": "Stop emote", "action": "PWG_Emote", "args": {"emote": "Stop"}, "showWhen": "npc", "bottom": true},
+  {"id": "qa_m_angry", "label": "Mood: angry", "action": "PWG_Emote", "args": {"emote": "Soldier: Provoke"}, "showWhen": "npc,awake", "bottom": true},
+  {"id": "qa_m_happy", "label": "Mood: happy", "action": "PWG_Emote", "args": {"emote": "Greeter: Express Happiness"}, "showWhen": "npc,awake", "bottom": true},
+  {"id": "qa_m_sad", "label": "Mood: sad", "action": "PWG_Emote", "args": {"emote": "Pilgrim: Mourn 1"}, "showWhen": "npc,awake", "bottom": true},
+  {"id": "qa_m_flirt", "label": "Mood: flirty", "action": "PWG_Emote", "args": {"emote": "Greeter: Come Here"}, "showWhen": "npc,awake", "bottom": true},
+  {"id": "qa_m_scared", "label": "Mood: scared", "action": "PWG_Emote", "args": {"emote": "Servant: Scared Gesture"}, "showWhen": "npc,awake", "bottom": true},
+  {"id": "pwg_followers_angry", "label": "Followers: angry", "showWhen": "player", "bottom": true},
+  {"id": "pwg_followers_happy", "label": "Followers: happy", "showWhen": "player", "bottom": true},
+  {"id": "pwg_followers_sad", "label": "Followers: sad", "showWhen": "player", "bottom": true},
+  {"id": "pwg_followers_flirt", "label": "Followers: flirty", "showWhen": "player", "bottom": true},
+  {"id": "pwg_followers_playful", "label": "Followers: playful", "showWhen": "player", "bottom": true},
+  {"id": "pwg_followers_scared", "label": "Followers: scared", "showWhen": "player", "bottom": true},
+  {"id": "pwg_nearby_angry", "label": "Nearby: angry", "showWhen": "player", "bottom": true},
+  {"id": "pwg_nearby_happy", "label": "Nearby: happy", "showWhen": "player", "bottom": true},
+  {"id": "pwg_nearby_sad", "label": "Nearby: sad", "showWhen": "player", "bottom": true},
+  {"id": "pwg_nearby_flirt", "label": "Nearby: flirty", "showWhen": "player", "bottom": true},
+  {"id": "pwg_nearby_playful", "label": "Nearby: playful", "showWhen": "player", "bottom": true},
+  {"id": "pwg_nearby_scared", "label": "Nearby: scared", "showWhen": "player", "bottom": true}
+]

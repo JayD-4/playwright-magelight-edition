@@ -1,0 +1,5 @@
+[
+  {"id": "qa_drink", "label": "Have a drink", "action": "drink_alcohol", "showWhen": "npc,awake"},
+  {"id": "qa_meal", "label": "Have a meal", "action": "receive_food", "showWhen": "npc,awake"},
+  {"id": "qa_stumble", "label": "Stumble & fall", "action": "stumble_and_fall", "showWhen": "npc,awake"}
+]

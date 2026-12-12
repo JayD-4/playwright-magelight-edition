@@ -1,0 +1,27 @@
+{
+  "id": "playwright.magelight-edition",
+  "type": "bundle",
+  "title": "Playwright - Magelight Edition",
+  "tagline": "Director's lines, stage directions and the Emote action for Playwright.",
+  "description": "Part of Playwright - Magelight Edition. Tells SkyrimNet how to play the lines Playwright scripts for your characters: only the named character delivers a line, word for word, once, and anything in [square brackets] is acted out instead of read aloud. Also adds PWG_Emote, the action behind Playwright's Emote and Mood buttons (hidden from the AI; Playwright fires it).\n\n**Requires:** SNPlaywright.esp and PWG_GroupDirector.esp (both shipped with Playwright - Magelight Edition).",
+  "author": "Playwright - Magelight Edition",
+  "tags": [
+    "dialogue",
+    "actions"
+  ],
+  "nsfw": false,
+  "mods": [
+    {
+      "name": "Playwright",
+      "file": "SNPlaywright.esp",
+      "required": true
+    },
+    {
+      "name": "Playwright Group Director",
+      "file": "PWG_GroupDirector.esp",
+      "required": true
+    }
+  ],
+  "version": "1.0.0",
+  "min_skyrimnet_version": "1.4.0"
+}

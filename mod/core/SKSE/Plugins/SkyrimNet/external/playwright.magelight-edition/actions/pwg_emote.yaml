@@ -1,0 +1,95 @@
+name: PWG_Emote
+description: "Player-directed emote (Playwright - Group Director). Makes {{ npc.name }} play one of the Idle Animations WheelMenu gestures; nearby people react. Never chosen by the AI - hidden by its eligibility rule and fired only from Playwright's Emote button."
+questEditorId: PWG_Quest
+scriptName: PWG_Group
+executionFunctionName: PerformEmote
+parameterMapping:
+  - type: speaker
+    name: akActor
+    description: The NPC who performs the emote
+  - type: dynamic
+    name: emote
+    description: "Which emote to perform, or Stop to end the current one."
+    allowedValues:
+      - "Stop"
+      - "Greeter: Give"
+      - "Greeter: Take"
+      - "Greeter: Bow Down"
+      - "Greeter: Welcome Gesture"
+      - "Greeter: Wave Hand"
+      - "Greeter: Open Arms (shrug)"
+      - "Greeter: Express Happiness"
+      - "Greeter: Come Here"
+      - "Greeter: Call Attention"
+      - "Patron: Cheer"
+      - "Patron: Toast"
+      - "Patron: Belly Laugh"
+      - "Patron: Eat Bread"
+      - "Patron: Drink with Mug"
+      - "Patron: Applaud - Light 1"
+      - "Patron: Applaud - Light 2"
+      - "Patron: Applaud - Sarcastic"
+      - "Patron: Applaud - Strong 1"
+      - "Patron: Applaud - Strong 2"
+      - "Patron: Dance - Joker 1"
+      - "Patron: Dance - Joker 2"
+      - "Patron: Dance - Joker 3"
+      - "Patron: Dance - With Mug"
+      - "Patron: Play Drum"
+      - "Patron: Play Flute"
+      - "Patron: Play Lute"
+      - "Soldier: Provoke"
+      - "Soldier: Legion Salute"
+      - "Soldier: Clean Sword"
+      - "Soldier: Punch"
+      - "Soldier: Stretch Body"
+      - "Soldier: At Attention"
+      - "Soldier: Blow Horn"
+      - "Soldier: Hands Up"
+      - "Soldier: Cower"
+      - "Scholar: Teach"
+      - "Scholar: Study"
+      - "Scholar: Read Book"
+      - "Scholar: Take Notes"
+      - "Scholar: Discuss"
+      - "Scholar: Examine"
+      - "Scholar: Read Note"
+      - "Scholar: Agitate"
+      - "Pilgrim: Look Far"
+      - "Pilgrim: Pray"
+      - "Pilgrim: Meditate"
+      - "Pilgrim: Perform Ritual"
+      - "Pilgrim: Point Far 1"
+      - "Pilgrim: Point Far 2"
+      - "Pilgrim: Point Close"
+      - "Pilgrim: Mourn 1"
+      - "Pilgrim: Mourn 2"
+      - "Pilgrim: Pay Respect"
+      - "Servant: Hoe"
+      - "Servant: Wipe Brow"
+      - "Servant: Sweep Floor"
+      - "Servant: Feed Chickens"
+      - "Servant: Scared Gesture"
+      - "Servant: Holding Tray"
+      - "Servant: Kneel Search"
+      - "Servant: Stand Search"
+      - "Servant: Pick Up"
+      - "Servant: Crouch Search"
+      - "Rester: Sit on Ground"
+      - "Rester: Doze Off"
+      - "Rester: Lay Down"
+      - "Rester: Warm Hands - Crouched"
+      - "Rester: Warm Hands - Standing"
+      - "Rester: Keep Warm"
+      - "Rester: Kneel"
+enabled: true
+defaultPriority: 1
+eligibilityRules:
+  # Always false: keeps this out of the AI's action list. Playwright fires it through
+  # SkyrimNetApi.ExecuteAction, which "runs the action irrespective of cooldowns or eligibility".
+  - conditions:
+      - decoratorName: is_plugin_loaded
+        arguments:
+          - PWG_NeverLoaded_HideFromAI.esp
+        comparisonOperator: ==
+        expectedValue: true

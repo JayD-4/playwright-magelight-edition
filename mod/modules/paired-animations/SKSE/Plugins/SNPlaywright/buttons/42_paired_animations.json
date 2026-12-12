@@ -1,0 +1,4 @@
+[
+  {"id": "pwg_hugme", "label": "Hug me", "showWhen": "npc,awake", "bg": "#6e5a2d"},
+  {"id": "pwg_feed", "label": "Feed on them (you)", "showWhen": "npc", "bottom": true, "bg": "#4a0f14"}
+]

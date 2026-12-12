@@ -1,23 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
-    <moduleName>Playwright</moduleName>
+    <moduleName>Playwright - Magelight Edition</moduleName>
     <moduleImage path="fomod\playwright.jpg" showImage="true" showFade="true" height="-1"/>
     <installSteps order="Explicit">
-        <installStep name="Playwright">
+        <installStep name="Playwright - Magelight Edition">
             <optionalFileGroups order="Explicit">
                 <group name="Core (required)" type="SelectAll">
                     <plugins order="Explicit">
-                        <plugin name="Playwright">
-                            <description>The Playwright plugin (SNPlaywright.esp + SNPlaywright.dll), its SKSE ini, the PrismaUI control panel, the core action-menu config, and the compiled MCM + controller scripts. Required.</description>
+                        <plugin name="Playwright + Group Director">
+                            <description>Playwright's control panel for SkyrimNet, running on Magelight UI: SNPlaywright.esp + SNPlaywright.dll, the panel page, the MCM and controller scripts and the core per-character menu. Includes the Group Director add-on (PWG_GroupDirector.esp, a light plugin): the Group pill (followers or everyone nearby answer a Say, or react to a Narrate), Prompt all followers / everyone nearby with moods, and Emote / Mood buttons. Also installs a small SkyrimNet add-on with the director's-lines prompt (only the named character speaks a scripted line, word for word, and [square brackets] are acted out, never read aloud) and the PWG_Emote action. Does not replace any of SkyrimNet's own prompts. Requires SKSE64, Address Library, SkyUI, Magelight UI 1.11.0 or newer, SkyrimNet 1.4 or newer, PapyrusUtil SE and powerofthree's Papyrus Extender. Prisma UI is no longer needed. Remove the original Prisma UI version of Playwright first.</description>
                             <image path="fomod\playwright.jpg"/>
                             <files>
-                                <file source="SNPlaywright.esp" destination="SNPlaywright.esp" priority="0"/>
-                                <folder source="PrismaUI" destination="PrismaUI" priority="0"/>
-                                <file source="SKSE\Plugins\SNPlaywright.dll" destination="SKSE\Plugins\SNPlaywright.dll" priority="0"/>
-                                <file source="SKSE\Plugins\SNPlaywright.ini" destination="SKSE\Plugins\SNPlaywright.ini" priority="0"/>
-                                <file source="SKSE\Plugins\SNPlaywright\buttons\10_core.json" destination="SKSE\Plugins\SNPlaywright\buttons\10_core.json" priority="0"/>
-                                <file source="Scripts\PW_Controller.pex" destination="Scripts\PW_Controller.pex" priority="0"/>
-                                <file source="Scripts\PW_MCM.pex" destination="Scripts\PW_MCM.pex" priority="0"/>
+                                <folder source="core" destination="" priority="0"/>
                             </files>
                             <typeDescriptor>
                                 <type name="Required"/>
@@ -25,24 +19,127 @@
                         </plugin>
                     </plugins>
                 </group>
-                <group name="SkyrimNet behaviour" type="SelectExactlyOne">
+                <group name="Buttons for mods you have (ticked when the mod is active)" type="SelectAny">
                     <plugins order="Explicit">
-                        <plugin name="Full (prompt overrides)">
-                            <description>Installs Playwright's SkyrimNet prompt overrides. Required for Deep Sleep, Sleep-talk dream-speech, keeping sleepers out of conversations, and the "forget what was said while asleep" memory window. (Sleep/Sleep-talk/Wake are driven from the MCM and SkyrimNet's pw_deep_sleep / pw_sleep_talk / pw_wake actions.) NOTE: this REPLACES SkyrimNet's stock prompt files with gated copies (byte-identical to stock unless a Playwright state is active) -- re-run this installer (or re-sync) after a SkyrimNet update. Recommended.</description>
+                        <plugin name="SeverActions buttons">
+                            <description>Adds SeverActions' actions to each character's menu: Give gold (on your own row), Give item, Take item, Pay Debt, Tie up, Stop fighting, Wait here and Follow me for followers, and Frisk body / Loot body. Needs SeverActions (SeverActions.esp).</description>
                             <image path="fomod\playwright.jpg"/>
                             <files>
-                                <folder source="SKSE\Plugins\SkyrimNet\prompts" destination="SKSE\Plugins\SkyrimNet\prompts" priority="0"/>
+                                <folder source="modules\severactions" destination="" priority="0"/>
                             </files>
                             <typeDescriptor>
-                                <type name="Recommended"/>
+                                <dependencyType>
+                                    <defaultType name="Optional"/>
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="SeverActions.esp" state="Active"/>
+                                            </dependencies>
+                                            <type name="Recommended"/>
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
                             </typeDescriptor>
                         </plugin>
-                        <plugin name="Promptless (leave SkyrimNet's prompts untouched)">
-                            <description>Does NOT touch SkyrimNet's prompt files. Say, Think, Narrate, System, Transform, Prompt and Director Mode all work normally. Choose this to avoid overwriting SkyrimNet's prompts -- e.g. on a newer SkyrimNet version, or alongside another mod that edits the same prompts. Trade-off: the sleep features (dream-speech shaping, keeping sleepers out of conversations) and the asleep-memory window are unavailable.</description>
+                        <plugin name="iActions buttons">
+                            <description>Adds Have a drink, Have a meal and Stumble &amp; fall to each character's menu. Needs iActions (iActions.esp).</description>
                             <image path="fomod\playwright.jpg"/>
-                            <files/>
+                            <files>
+                                <folder source="modules\iactions" destination="" priority="0"/>
+                            </files>
                             <typeDescriptor>
-                                <type name="Optional"/>
+                                <dependencyType>
+                                    <defaultType name="Optional"/>
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="iActions.esp" state="Active"/>
+                                            </dependencies>
+                                            <type name="Recommended"/>
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+                        <plugin name="Paired Animations buttons">
+                            <description>Adds Hug me (the character hugs you) and Feed on them (you, as a vampire) to each character's menu. Needs SkyrimNet Paired Animations (SkyrimNet_PairedAnimations.esp).</description>
+                            <image path="fomod\playwright.jpg"/>
+                            <files>
+                                <folder source="modules\paired-animations" destination="" priority="0"/>
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional"/>
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="SkyrimNet_PairedAnimations.esp" state="Active"/>
+                                            </dependencies>
+                                            <type name="Recommended"/>
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+                        <plugin name="Bathing button">
+                            <description>Adds Followers: bathe to your own row: every follower in reach goes to wash. Needs Bathing in Skyrim - Renewed (Bathing in Skyrim.esp) and its SkyrimNet / SeverActions plugins (SeverActions - Dirtiness.esp).</description>
+                            <image path="fomod\playwright.jpg"/>
+                            <files>
+                                <folder source="modules\bathing" destination="" priority="0"/>
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional"/>
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="Bathing in Skyrim.esp" state="Active"/>
+                                                <fileDependency file="SeverActions - Dirtiness.esp" state="Active"/>
+                                            </dependencies>
+                                            <type name="Recommended"/>
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+                        <plugin name="Hours Well Spent: Spend time button">
+                            <description>Adds a Spend time button to the panel: pass a few hours doing what you typed (for example "3 hours fishing on the dock") with the character in To or As, or with the nearest follower when the Group pill is on. The game skips ahead and everyone there remembers it. Needs Hours Well Spent (HoursWellSpent.esp).</description>
+                            <image path="fomod\playwright.jpg"/>
+                            <files>
+                                <folder source="modules\hours-well-spent" destination="" priority="0"/>
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional"/>
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="HoursWellSpent.esp" state="Active"/>
+                                            </dependencies>
+                                            <type name="Recommended"/>
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+                        <plugin name="Wintersun: Summon and God says">
+                            <description>Adds Summon and God says buttons to the panel. Summon: type a god's name to bring them into the scene as a voice under Virtual entities, no prayer needed; the same name again, or "dismiss", sends them away. God says: with a summoned god in As, the god speaks your line in their own voice. Adds a small light plugin, PWG_Wintersun.esp. Needs Wintersun - Faiths of Skyrim and Wintersun SkyrimNet Integration (WSN_SkyrimNet_Integration.esp).</description>
+                            <image path="fomod\playwright.jpg"/>
+                            <files>
+                                <folder source="modules\wintersun" destination="" priority="0"/>
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="NotUsable"/>
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="WSN_SkyrimNet_Integration.esp" state="Active"/>
+                                            </dependencies>
+                                            <type name="Recommended"/>
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
                             </typeDescriptor>
                         </plugin>
                     </plugins>
@@ -50,10 +147,10 @@
                 <group name="Extras" type="SelectAny">
                     <plugins order="Explicit">
                         <plugin name="Papyrus source scripts (for modders)">
-                            <description>Install the .psc source for PW_Controller and PW_MCM under Scripts\Source. Players do not need this; it is only useful if you want to recompile or study the scripts.</description>
+                            <description>Install the .psc source for PW_Controller, PW_MCM, PWG_Group and PWG_Wintersun under Scripts\Source. Players do not need this; it is only useful if you want to recompile or study the scripts. The DLL's C++ source is in the archive's source folder.</description>
                             <image path="fomod\playwright.jpg"/>
                             <files>
-                                <folder source="Scripts\Source" destination="Scripts\Source" priority="0"/>
+                                <folder source="extras\papyrus-source" destination="" priority="0"/>
                             </files>
                             <typeDescriptor>
                                 <type name="Optional"/>
