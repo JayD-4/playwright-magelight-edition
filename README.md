@@ -13,11 +13,12 @@ came up while doing that, and bundles the **Group Director** add-on.
 > ([levchimik/sn-playwright#1](https://github.com/levchimik/sn-playwright/issues/1)). If he objects or asks for
 > changes, this edition will be changed or taken down.
 
-**Download:** the installer zip is on the [Releases page](https://github.com/JayD-4/playwright-magelight-edition/releases).
+**Download:** `Playwright-Magelight-Edition-0.14.1-FOMOD.zip` from the [latest release](https://github.com/JayD-4/playwright-magelight-edition/releases/latest).
 Install it with MO2 or Vortex like any FOMOD.
 
 The full manual for the panel (the As / To model, every action, Scenarios, the button-fragment format)
-is the original project's README: https://github.com/levchimik/sn-playwright
+is the original project's README: https://github.com/levchimik/sn-playwright (a copy is in
+[docs/README-playwright-0.14.0.md](docs/README-playwright-0.14.0.md)).
 
 ## Requirements
 
@@ -38,6 +39,8 @@ is the original project's README: https://github.com/levchimik/sn-playwright
 The plugin and script names are the same as the original's, so an existing save carries on.
 
 ## What is different from Playwright 0.14.0
+
+The full list is in [CHANGELOG.md](CHANGELOG.md).
 
 **Magelight UI**
 - The panel is a Magelight page. It pauses the game through Magelight's UI mode, has a card in
