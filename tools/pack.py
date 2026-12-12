@@ -1,6 +1,6 @@
 """Build the Playwright - Magelight Edition installer zip from mod/ (the single source of truth).
 
-    python tools/pack.py           check mod/, then write dist/Playwright - Magelight Edition <version>.zip
+    python tools/pack.py           check mod/, then write dist/Playwright-Magelight-Edition-<base version>-FOMOD.zip
     python tools/pack.py --check   check only
 
 mod/ is the FOMOD tree: fomod/ (installer config), core/, modules/<option>/, extras/ and examples/. The zip
@@ -74,7 +74,7 @@ def check():
 
 def pack(version):
     os.makedirs(DIST, exist_ok=True)
-    out = os.path.join(DIST, 'Playwright - Magelight Edition %s.zip' % version)
+    out = os.path.join(DIST, 'Playwright-Magelight-Edition-%s-FOMOD.zip' % version.split('-')[0])   # e.g. ...-0.14.0-FOMOD.zip; no spaces (GitHub turns them into dots)
     if os.path.exists(out):
         os.remove(out)
     n = 0

@@ -1,4 +1,4 @@
-# Playwright - Magelight Edition (0.14.0-magelight.1)
+# Playwright - Magelight Edition (0.14.1)
 
 ![Playwright](mod/fomod/playwright.jpg)
 

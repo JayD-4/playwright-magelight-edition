@@ -4,7 +4,7 @@ All credit goes to levchimik, the original author of Playwright. This file lists
 Edition changes compared with levchimik's Playwright 0.14.0
 (https://github.com/levchimik/sn-playwright).
 
-## 0.14.0-magelight.1
+## 0.14.1
 
 ### Magelight UI instead of Prisma UI
 - SNPlaywright.dll talks to Magelight UI (1.11.0 or newer) through its C++ API (`plugin/src/MagelightHost.h`).
