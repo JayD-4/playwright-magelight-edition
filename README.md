@@ -16,6 +16,8 @@ came up while doing that, and bundles the **Group Director** add-on.
 **Download:** `Playwright-Magelight-Edition-0.14.1-FOMOD.zip` from the [latest release](https://github.com/JayD-4/playwright-magelight-edition/releases/latest).
 Install it with MO2 or Vortex like any FOMOD.
 
+**Problems or questions?** Open an [issue](https://github.com/JayD-4/playwright-magelight-edition/issues) here.
+
 The full manual for the panel (the As / To model, every action, Scenarios, the button-fragment format)
 is the original project's README: https://github.com/levchimik/sn-playwright (a copy is in
 [docs/README-playwright-0.14.0.md](docs/README-playwright-0.14.0.md)).
