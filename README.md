@@ -40,9 +40,9 @@ is the original project's README: https://github.com/levchimik/sn-playwright (a 
 
 The plugin and script names are the same as the original's, so an existing save carries on.
 
-## What is different from Playwright 0.14.0
+## What's new in 0.14.1
 
-The full list is in [CHANGELOG.md](CHANGELOG.md).
+Compared with levchimik's Playwright 0.14.0, the last original release. The full list is in [CHANGELOG.md](CHANGELOG.md).
 
 **Magelight UI**
 - The panel is a Magelight page. It pauses the game through Magelight's UI mode, has a card in
