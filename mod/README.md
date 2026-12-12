@@ -53,40 +53,75 @@ Compared with levchimik's Playwright 0.14.0, the last original release. The full
 - A new "Nordic gold" look with bigger text and icons on the action buttons. The original look is still
   there: Settings > Look > Classic.
 - The panel is wider and its rows, pills and buttons wrap instead of clipping, at any text size.
-- A first-run tutorial that walks through the panel, including the Group pill and any add-on buttons
-  you installed. Turn it on again any time: Settings > Help > Tutorial.
+- A first-run tutorial walks you through the panel the first time you open it: the cast, As and To,
+  writing lines, the actions, the Group pill, the quick-action menu and any add-on buttons you
+  installed. Turn it on again any time: Settings > Help > Tutorial.
 
 **Say and scripted lines**
 - A plain Say line is the speaker's own line: they say it exactly as written and may carry on their own
   thought, but never answer it as if someone else had said it to them.
-- Text in **[square brackets]** is a stage direction: the character acts it out (tone, mood, what they
-  do) and never reads it aloud. Words outside the brackets are still spoken exactly.
+- Text in **[square brackets]** is a stage direction: the character acts it out and never reads it
+  aloud. `[whispering, leaning in] Not here.` makes them whisper "Not here." A line that is only a
+  direction, such as `[tells Farkas the plan]`, has them say it in their own words.
 - A small SkyrimNet add-on (prompt) tells every character how to treat these director's lines: only the
-  named character delivers the line, word for word, once.
+  named character delivers the line, word for word and only once, and everyone else reacts to it.
 
-**Scenes**
-- Scene pacing waits for the speech to actually play before the next beat.
-- A Reload button in the Scenarios list picks up scenario files added while the game is running.
+**Scenes (Scenarios)**
+- Scenarios are ready-made, multi-line scenes you direct from the panel, beat by beat. Each beat now
+  waits until the line before it has actually been spoken before the next one starts.
+- **↻ Reload** in the Scenarios list picks up scenario files you add or change while the game is
+  running. Write or fix a scene (or have an AI write one with **📋 Copy builder prompt**), save it into
+  `Data/SKSE/Plugins/SNPlaywright/scenarios/`, press Reload and play it straight away, with no restart.
+  You can also paste a scene straight in with **Paste JSON**.
 - A scene now pauses SkyrimNet's GameMaster agent instead of its master switch. A scene still running
   when the game quit used to leave NPCs silent after the next launch; whatever a scene or Director Mode
   switched off is now switched back on at the next load.
 
 **Group Director**
-- The **Group** pill (off / followers / nearby): with it on, your Say is spoken as normal and then each
-  follower (or everyone nearby) answers it in turn; a Narrate makes each of them react in their own way.
-- On your own row: Prompt all followers, Prompt everyone nearby, and Followers / Nearby moods.
-- On every character: **Emote...** (70 gestures, vanilla animations), Stop emote and quick Mood buttons.
+- The **Group** pill under the text box cycles **off > followers > nearby**:
+  - **Say** with Group on: your line is spoken as normal, then each of your followers (or everyone
+    nearby) answers it, one after another, in their own words.
+  - **Narrate** with Group on: describe a moment, such as `[a wolf howls close by]` or
+    `[everyone is in high spirits]`, and each of them reacts to it in their own way, one after another.
+  - "Followers" means your followers within about 44 m; "nearby" means everyone within about 29 m of
+    you (indoors, only people in the same place), up to 12 people per click.
+- On your own row's **⋯** menu: **Prompt all followers** and **Prompt everyone nearby** make each of them
+  speak up in turn. **Followers:** and **Nearby:** angry, happy, sad, flirty, playful or scared do the
+  same in that mood, each with a matching gesture.
+- On every character's **⋯** menu: **Emote...** opens a list of 70 gestures (wave, bow, cheer, toast,
+  laugh, pray, kneel, sit on the ground, play the lute, flute or drum and more), and the people around
+  notice and react. **Stop emote** ends it, and the quick **Mood** buttons (angry, happy, sad, flirty,
+  scared) play a fitting gesture in one click. These are vanilla animations; with Idle Animations
+  WheelMenu SE installed, the instruments play music too.
 
 **Optional buttons for mods you have** (the installer ticks the ones whose mod is active)
-- SeverActions: give / take items and gold, pay debt, tie up, stop fighting, wait and follow, frisk / loot.
-- iActions: have a drink, have a meal, stumble and fall.
-- SkyrimNet Paired Animations: hug me, feed on them.
-- Bathing in Skyrim - Renewed + its SkyrimNet plugins: Followers: bathe.
-- Hours Well Spent: a Spend time button.
-- Wintersun + Wintersun SkyrimNet Integration: Summon (bring a god into the scene as a voice) and God says.
+- **SeverActions**: **Give gold** (on your own row), **Give item...** and **Take item...** (pick the item),
+  **Pay Debt**, **Tie up...**, **Stop fighting**, **Wait here** and **Follow me** for followers, and
+  **Frisk body...** / **Loot body...** to search or loot a corpse.
+- **iActions**: **Have a drink**, **Have a meal** and **Stumble & fall**, done right away by that
+  character.
+- **SkyrimNet Paired Animations**: **Hug me** (they walk over and hug you) and **Feed on them** (you, as
+  a vampire, feed on that character).
+- **Bathing in Skyrim - Renewed** + its SkyrimNet plugins: **Followers: bathe** on your own row sends
+  every follower in reach off to wash, walking to the nearest water first if they are not standing in
+  any.
+- **Hours Well Spent**: a **Spend time** button. Type what you do and for how long, such as
+  `sit by the fire and swap stories for 3 hours` (up to 8), with the person in To or As, or, with the
+  Group pill on and nobody picked, the nearest follower or person. The game skips ahead, everyone there
+  remembers it, and you practise a fitting skill.
+- **Wintersun** + Wintersun SkyrimNet Integration:
+  - **Summon**: type a god's name, or part of it (`Akatosh`, `Dagon`), and press Summon. The god joins
+    the scene as a voice under Virtual entities, no prayer needed, and can be As or To for Say and
+    Think. The same name again, or `dismiss Akatosh`, sends them away; `dismiss` alone sends every
+    summoned god away.
+  - **God says**: put a summoned god in As, type their line and press God says. The god speaks exactly
+    what you wrote, out loud in their own voice, to whoever is in To, and anything in [brackets] is
+    acted out. SkyrimNet still picks who answers a god, so now and then someone else may reply. With
+    the Group pill on, the group answers afterwards.
 
 **Fixes**
 - The Sleep and Sleep-talk action descriptions no longer show garbled characters in SkyrimNet.
+- The MCM's Require modifier option takes effect straight away.
 
 **Not included:** the original installer's optional SkyrimNet prompt overrides for the sleep extras
 (dream-speech shaping, keeping sleepers out of conversations, forgetting what was said while asleep).
