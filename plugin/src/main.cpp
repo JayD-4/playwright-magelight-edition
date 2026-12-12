@@ -1,4 +1,4 @@
-#include "PrismaUI_API.h"
+#include "MagelightHost.h"   // Magelight port: Magelight UI replaces PrismaUI
 
 #include <winhttp.h>
 
@@ -28,8 +28,10 @@
 
 namespace
 {
-    PRISMA_UI_API::IVPrismaUI1* g_prisma = nullptr;
-    PrismaView                  g_view = 0;
+    // Magelight port: g_prisma keeps its name so the call sites read as before; it is the Magelight host now.
+    PWHost::Host                g_host;
+    PWHost::Host*               g_prisma = nullptr;
+    PWHost::View                g_view = 0;
     std::atomic<bool>           g_viewReady{false};
 
     // Cached factions (looked up once, after kDataLoaded).
@@ -693,6 +695,19 @@ namespace
                 g_prisma->InteropCall(g_view, a_fn.c_str(), a_json.c_str());
             }
         });
+    }
+
+    // Magelight port: while the panel holds Magelight's UI mode, the keyboard goes to the page
+    // through the window and the game's input list carries no key events, so the input-dispatch hook can
+    // no longer see the close key. Tell the page the MCM binding ("dik|modifierDik|requireModifier") so
+    // it can close the panel itself (and not read the key as a plain shortcut such as '-' = interrupt).
+    void PushToggleBinding()
+    {
+        if (g_prismaKey.load() <= 0) {
+            return;
+        }
+        PushInterop("pwSetToggle", std::to_string(g_prismaKey.load()) + "|" + std::to_string(g_modifierKey.load()) +
+                                       "|" + (g_requireModifier.load() ? "1" : "0"));
     }
 
     void FetchActionsAsync()
@@ -1622,8 +1637,9 @@ namespace
             // Unfocus blurs it (typing|0) and re-Focus refocuses it (typing|1). When #kc/body is
             // focused (g_typing false) the cycle is silent. Tell OnJsConfig exactly how many echoes
             // to swallow, so it never eats a genuine focus change that merely lands nearby in time.
-            g_pendingTypingEchoes.store(g_typing.load() ? 2 : 0);
-            GuardedUnfocus();
+            // Magelight port: Magelight re-applies the pause flag in place on the view that already holds
+            // UI mode (no Unfocus->Focus cycle), so the text box keeps focus and no blur/focus echoes fire.
+            g_pendingTypingEchoes.store(0);
             GuardedFocus(g_appliedPause);
         });
     }
@@ -1651,6 +1667,33 @@ namespace
             g_prisma->InteropCall(g_view, "pwSetOpen", "1");  // expand panel
             PushData();
             FetchConfigAsync();  // re-sync radius/whisper (may have changed via SkyrimNet's own hotkey)
+        }
+    }
+
+    // Magelight port: UI mode left the panel without Playwright asking (Magelight's toggle key, a load
+    // screen, another mod, a refused request). Collapse to the dot so the open flag matches reality.
+    // Game thread (Magelight's onEvent).
+    void OnHostClosed()
+    {
+        if (!g_panelOpen.load()) {
+            return;
+        }
+        g_typing = false;
+        g_panelOpen.store(false);
+        g_lookMode.store(false);
+        g_appliedPause = false;
+        if (g_prisma && g_viewReady.load() && g_prisma->IsValid(g_view)) {
+            g_prisma->InteropCall(g_view, "pwSetOpen", "0");  // collapse to dot
+        }
+        ResyncRunState();
+        logger::info("Panel closed by Magelight (UI mode left the view)");
+    }
+
+    // Magelight port: the Playwright card in Magelight's mod list (PageUp). Game thread.
+    void OnLauncherOpen(PWHost::View, void*)
+    {
+        if (!g_panelOpen.load()) {
+            ToggleMenu();
         }
     }
 
@@ -1683,6 +1726,7 @@ namespace
                             g_requireModifier.store(s.substr(p2 + 1) == "1");
                             logger::info("Toggle binding: key={:#x} mod={:#x} requireMod={}",
                                          g_prismaKey.load(), g_modifierKey.load(), g_requireModifier.load());
+                            PushToggleBinding();  // Magelight port: the page closes on it
                         } catch (...) {
                             logger::warn("PW_PrismaKeys: bad payload '{}'", s);
                         }
@@ -2360,12 +2404,12 @@ namespace
 
     void OnDataLoaded()
     {
-        g_prisma = static_cast<PRISMA_UI_API::IVPrismaUI1*>(
-            PRISMA_UI_API::RequestPluginAPI(PRISMA_UI_API::InterfaceVersion::V1));
-        if (!g_prisma) {
-            logger::error("PrismaUI API unavailable -- is Prisma UI installed/loaded?");
+        if (!g_host.Init("Playwright", "Playwright")) {
+            logger::error("Magelight UI unavailable or older than 1.10.0 -- install Magelight UI 1.10.0+ (Playwright needs it for its panel)");
             return;
         }
+        g_prisma = &g_host;
+        logger::info("Magelight UI {} found", g_host.HostVersionString());
 
         LookupFactions();
         if (auto* ui = RE::UI::GetSingleton()) {
@@ -2391,31 +2435,29 @@ namespace
         }
         logger::info("AllActors={} MaxCast={}", g_allActors.load(), g_maxCast);
 
-        g_view = g_prisma->CreateView("Playwright/index.html", [](PrismaView a_view) {
+        // Magelight port: the page lives under Data\\Magelight\\Playwright\\views\\panel\\ (Magelight only loads
+        // pages from Data\\Magelight or a registered page folder), resolved from the running exe.
+        std::string pagePath;
+        {
+            wchar_t exe[MAX_PATH]{};
+            GetModuleFileNameW(nullptr, exe, MAX_PATH);
+            const auto p = std::filesystem::path(exe).parent_path() / L"Data" / L"Magelight" / L"Playwright" /
+                           L"views" / L"panel" / L"index.html";
+            const auto u = p.u8string();
+            pagePath.assign(reinterpret_cast<const char*>(u.data()), u.size());
+        }
+        g_view = g_prisma->CreateView(pagePath.c_str(), [](PWHost::View a_view) {
+            // DOM ready: the first load, or a reload (Magelight's low-memory guard, a ReloadView).
+            // Re-seed the page from the DLL's state either way.
             logger::info("Playwright view DOM ready ({})", a_view);
-            // Register listeners HERE (DOM is ready / globals exist) with FLAT
-            // names -- PrismaUI creates window.<name> unconditionally. Doing this
-            // before DOM-ready, or with dotted names, silently fails to bind.
-            g_prisma->RegisterJSListener(a_view, "pwCommand", OnJsCommand);
-            g_prisma->RegisterJSListener(a_view, "pwClose", OnJsClose);
-            g_prisma->RegisterJSListener(a_view, "pwRefresh", OnJsRefresh);
-            g_prisma->RegisterJSListener(a_view, "pwConfig", OnJsConfig);
-            g_prisma->RegisterJSListener(a_view, "pwLogFetch", OnJsLogFetch);
-            g_prisma->RegisterJSListener(a_view, "pwLogEdit", OnJsLogEdit);
-            g_prisma->RegisterJSListener(a_view, "pwLogDelete", OnJsLogDelete);
-            g_prisma->RegisterJSListener(a_view, "pwActionsFetch", OnJsActionsFetch);
-            g_prisma->RegisterJSListener(a_view, "pwActionsEligible", OnJsActionsEligible);
-            g_prisma->RegisterJSListener(a_view, "pwTemplateFetch", OnJsTemplateFetch);
-            g_prisma->RegisterJSListener(a_view, "pwScenariosFetch", OnJsScenariosFetch);
-            g_prisma->RegisterJSListener(a_view, "pwScenarioSave", OnJsScenarioSave);
-            g_prisma->RegisterJSListener(a_view, "pwScenarioDelete", OnJsScenarioDelete);
-            g_prisma->RegisterJSListener(a_view, "pwClipboard", OnJsClipboard);
             // The view stays SHOWN at all times so its corner dot widget is always
-            // visible; "closed" just collapses to the dot (unfocused, click-through
-            // via pointer-events:none on empty areas). It is never Hidden.
+            // visible; "closed" just collapses to the dot. It is never Hidden.
             g_viewReady.store(true);
-            g_prisma->InteropCall(a_view, "pwSetOpen", "0");
+            g_prisma->InteropCall(a_view, "pwSetOpen", g_panelOpen.load() ? "1" : "0");
             g_prisma->InteropCall(a_view, "pwSetDirector", IsDirectorOn() ? "1" : "0");
+            if (g_inGame.load()) {
+                g_prisma->InteropCall(a_view, "pwSetIngame", "1");
+            }
             // Push the data-driven per-NPC action menu (button fragments). Empty -> the view
             // keeps its built-in default menu, so this never breaks an older/partial install.
             // Also auto-discover the faction roster the fragments reference (for npc.fx /
@@ -2428,8 +2470,46 @@ namespace
                 }
             }
             FetchConfigAsync();  // prime interaction radius + whisper state from SkyrimNet
-            logger::info("Playwright JS listeners registered.");
+            PushToggleBinding();  // a reload loses the page's copy of the close binding
+            if (g_panelOpen.load()) {
+                PushData();
+            }
         });
+        if (!g_view) {
+            logger::error("Magelight refused the Playwright view ({}): is Data\\Magelight\\Playwright\\views\\panel\\index.html installed?",
+                          g_host.LastError());
+            return;
+        }
+        // Magelight binds window.<name> for a registered listener on every load of the page, so the
+        // listeners are registered once, here, not per DOM ready (that would register them twice).
+        g_prisma->RegisterJSListener(g_view, "pwCommand", OnJsCommand);
+        g_prisma->RegisterJSListener(g_view, "pwClose", OnJsClose);
+        g_prisma->RegisterJSListener(g_view, "pwRefresh", OnJsRefresh);
+        g_prisma->RegisterJSListener(g_view, "pwConfig", OnJsConfig);
+        g_prisma->RegisterJSListener(g_view, "pwLogFetch", OnJsLogFetch);
+        g_prisma->RegisterJSListener(g_view, "pwLogEdit", OnJsLogEdit);
+        g_prisma->RegisterJSListener(g_view, "pwLogDelete", OnJsLogDelete);
+        g_prisma->RegisterJSListener(g_view, "pwActionsFetch", OnJsActionsFetch);
+        g_prisma->RegisterJSListener(g_view, "pwActionsEligible", OnJsActionsEligible);
+        g_prisma->RegisterJSListener(g_view, "pwTemplateFetch", OnJsTemplateFetch);
+        g_prisma->RegisterJSListener(g_view, "pwScenariosFetch", OnJsScenariosFetch);
+        g_prisma->RegisterJSListener(g_view, "pwScenarioSave", OnJsScenarioSave);
+        g_prisma->RegisterJSListener(g_view, "pwScenarioDelete", OnJsScenarioDelete);
+        g_prisma->RegisterJSListener(g_view, "pwClipboard", OnJsClipboard);
+        // Playwright's panel never closes on Escape (Escape leaves the text box): keep Escape in the page.
+        g_host.SetEscapeCapture(g_view, true);
+        // Clicks only where the page has an element (panel, dot, windows); everywhere else they reach the
+        // views below -- without this the always-shown fullscreen overlay blocks other mods' Magelight pages.
+        if (g_host.SetContentHitTest(g_view)) {
+            logger::info("Playwright view: content hit testing on (clicks pass through its empty parts)");
+        } else {
+            logger::warn("Playwright view: content hit testing unavailable (Magelight 1.9.2+ needed) -- it will block clicks on pages below it");
+        }
+        g_host.SetClosedCallback(&OnHostClosed);
+        if (g_host.ListInLauncher(g_view, "Playwright", &OnLauncherOpen)) {
+            logger::info("Playwright listed in Magelight's mod list");
+        }
+        logger::info("Playwright view created ({}); {} JS listeners registered.", g_view, 14);
 
         // The panel is opened solely by the MCM-bound key: PW_Controller fires
         // PW_PrismaToggle, we catch it here.
@@ -2447,7 +2527,7 @@ namespace
         // 1 Hz cast-list refresh while open + unpaused (keeps the list current as you reposition).
         StartActorPoll();
 
-        logger::info("Playwright PrismaUI bridge initialized.");
+        logger::info("Playwright Magelight bridge initialized.");
     }
 
     void SKSEMessageHandler(SKSE::MessagingInterface::Message* a_message)

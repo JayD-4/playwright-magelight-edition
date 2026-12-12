@@ -380,17 +380,141 @@
   #text:focus{outline:none;border-color:var(--accent);}
   .target-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:calc(12px*var(--fs));color:var(--muted);margin:8px 2px 10px;}
   .target-line b{color:var(--fg);}
-  .actions{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;}
+  .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:7px;}
   .actbtn{
     font-size:calc(12px*var(--fs));padding:9px 4px;border-radius:7px;cursor:pointer;text-align:center;
     background:var(--bg2);border:1px solid var(--line);color:var(--fg);
   }
   .actbtn:hover:not(.disabled){border-color:var(--accent);color:var(--accent);}
   .actbtn.disabled{opacity:0.32;cursor:default;}
+  .actbtn[data-feature]:not(.feat-on){display:none !important;}   /* optional-module buttons: shown by pwSetMenu */
   .actbtn small{display:block;font-size:calc(9px*var(--fs));color:var(--muted);margin-top:2px;}
   .actbtn.danger:hover:not(.disabled){border-color:var(--danger);color:var(--danger);}
   /* Keyboard-preselected action (1-4): armed so Enter fires it. */
   .actbtn.presel{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
+</style>
+
+<style id="themeNordic">
+  /* ===== "Nordic gold" theme (Settings > Look). Classic = the original look, untouched. =====
+     Colours only through the theme variables + a few rules; --op (opacity slider) and --fs (A-/A+) still apply. */
+  body.theme-nordic{
+    --bg:rgba(22,19,16,var(--op));
+    --bg2:rgba(40,34,28,var(--op));
+    --line:rgba(217,178,90,0.24);
+    --fg:#f1e9d6;
+    --muted:#b3a88f;
+    --accent:#dcb55c;
+    --accent2:#93b9e0;
+    --sel:rgba(220,181,92,0.17);
+  }
+  body.theme-nordic #panel,
+  body.theme-nordic #log, body.theme-nordic #controls, body.theme-nordic #settings, body.theme-nordic .actionwin{
+    background:
+      radial-gradient(120% 50% at 0% 0%, rgba(220,181,92,0.10), transparent 60%),
+      linear-gradient(180deg, rgba(36,31,26,var(--op)) 0%, rgba(19,17,15,var(--op)) 100%);
+    border-color:rgba(220,181,92,0.34);
+    box-shadow:6px 0 28px rgba(0,0,0,0.65), inset -1px 0 0 rgba(255,255,255,0.03);
+  }
+  body.theme-nordic .title{
+    font-family:"Palatino Linotype","Book Antiqua",Georgia,serif;
+    font-size:calc(22px*var(--fs)); letter-spacing:0.22em; font-weight:600;
+    color:var(--accent); text-shadow:0 1px 0 rgba(0,0,0,0.8), 0 0 14px rgba(220,181,92,0.25);
+  }
+  body.theme-nordic .title small{font-family:"Segoe UI",sans-serif;letter-spacing:0.28em;text-transform:uppercase;
+    color:var(--muted);font-size:calc(10px*var(--fs));opacity:0.9}
+  body.theme-nordic .hbtn{border-radius:8px;background:rgba(255,255,255,0.05);border:1px solid var(--line);
+    font-size:calc(15px*var(--fs))}
+  body.theme-nordic .hbtn:hover{background:rgba(220,181,92,0.16);}
+  /* bigger, clearer text */
+  body.theme-nordic .pill{border-radius:999px;border:1px solid rgba(220,181,92,0.30);background:rgba(0,0,0,0.28);
+    color:#cfc4ab;font-size:calc(12px*var(--fs));padding:3px 9px;transition:background .15s,color .15s}
+  body.theme-nordic .pill:hover{color:var(--fg);border-color:rgba(220,181,92,0.6)}
+  body.theme-nordic .pill.on{background:linear-gradient(180deg,#e6c16b,#b99240);color:#1b150c;border-color:#ebc977;
+    box-shadow:0 0 10px rgba(220,181,92,0.25);font-weight:600}
+  body.theme-nordic .pilldiv{opacity:0.35}
+  body.theme-nordic #npcFilter{border-radius:8px;background:rgba(0,0,0,0.38);border:1px solid var(--line);color:var(--fg);
+    font-size:calc(13px*var(--fs))}
+  body.theme-nordic .npc{border-radius:9px;margin:3px 8px;border:1px solid transparent;background:rgba(255,255,255,0.018);
+    transition:background .12s,border-color .12s}
+  body.theme-nordic .npc:hover{background:rgba(220,181,92,0.09);border-color:rgba(220,181,92,0.26)}
+  body.theme-nordic .npc .nm{font-size:calc(16px*var(--fs));font-weight:500;letter-spacing:0.01em;color:var(--fg)}
+  body.theme-nordic .npc .dist{color:var(--muted);opacity:0.8;margin-left:6px;font-size:calc(11.5px*var(--fs))}
+  body.theme-nordic .npc.you .nm{color:var(--accent2)}
+  body.theme-nordic .badge{border-radius:6px;font-size:calc(10.5px*var(--fs));letter-spacing:0.06em;text-transform:uppercase;padding:2px 7px}
+  body.theme-nordic .badge.follower{background:rgba(110,170,110,0.17);color:#a6d9a1;border:1px solid rgba(110,170,110,0.38)}
+  body.theme-nordic .badge.spkr{background:linear-gradient(180deg,#e6c16b,#b99240);color:#1b150c}
+  body.theme-nordic #text{border-radius:10px;background:rgba(0,0,0,0.40);border:1px solid rgba(220,181,92,0.30);
+    color:var(--fg);font-size:calc(15px*var(--fs));line-height:1.45}
+  body.theme-nordic #text:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(220,181,92,0.16);outline:none}
+  body.theme-nordic .target-line{color:var(--muted);font-size:calc(13px*var(--fs))}
+  body.theme-nordic .target-line b{color:var(--fg)}
+  body.theme-nordic .actbtn{border-radius:10px;border:1px solid rgba(220,181,92,0.24);
+    background:linear-gradient(180deg,rgba(255,255,255,0.06),rgba(0,0,0,0.26));
+    color:var(--fg);font-weight:600;font-size:calc(14px*var(--fs))}
+  body.theme-nordic .actbtn small{color:var(--muted);font-weight:400;font-size:calc(10.5px*var(--fs))}
+  body.theme-nordic .actbtn:not(.disabled):hover{border-color:var(--accent);box-shadow:0 0 12px rgba(220,181,92,0.26)}
+  body.theme-nordic .actbtn.disabled{opacity:0.45}
+  /* one colour + one symbol per action type */
+  body.theme-nordic .actbtn[data-act=say]{border-top:2px solid #93b9e0}
+  body.theme-nordic .actbtn[data-act=think]{border-top:2px solid #b7a1dd}
+  body.theme-nordic .actbtn[data-act=narrate]{border-top:2px solid #dcb55c}
+  body.theme-nordic .actbtn[data-act=system]{border-top:2px solid #8e8e8e}
+  body.theme-nordic .actbtn::before{display:block;font-family:"Segoe UI Symbol","Segoe UI",sans-serif;font-weight:400;
+    font-size:calc(15px*var(--fs));line-height:1;margin-bottom:3px;opacity:0.9}
+  body.theme-nordic .actbtn[data-act=say]::before{content:"\275D";color:#93b9e0}
+  body.theme-nordic .actbtn[data-act=think]::before{content:"\2726";color:#b7a1dd}
+  body.theme-nordic .actbtn[data-act=narrate]::before{content:"\270E";color:#dcb55c}
+  body.theme-nordic .actbtn[data-act=system]::before{content:"\2699";color:#a8a8a8}
+  body.theme-nordic .actbtn[data-act=spendtime]::before{content:"\231B";color:#c9b48a}
+  body.theme-nordic .actbtn[data-act=summon]::before{content:"\2736";color:#e8cf8a}
+  body.theme-nordic .actbtn[data-act=godsay]::before{content:"\263C";color:#f0d78f}
+  body.theme-nordic .kgrp{color:var(--accent);letter-spacing:0.12em;text-transform:uppercase;font-size:calc(11px*var(--fs))}
+  /* ---- layout: the bigger Nordic text must never overflow the panel (in-game at 4K it clipped) ---- */
+  body.theme-nordic #panel{min-width:500px;}
+  body.theme-nordic .npchead{flex-wrap:nowrap;gap:7px;}
+  body.theme-nordic .npc .nm{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;}
+  body.theme-nordic .npchead .badge{flex:0 0 auto;font-size:calc(9.5px*var(--fs));padding:1px 5px;letter-spacing:0.04em;}
+  body.theme-nordic .npcmenu{flex:0 0 auto;margin-left:2px;}
+  body.theme-nordic .target-line{flex-wrap:wrap;row-gap:7px;align-items:center;}
+  body.theme-nordic .target-line > span{white-space:nowrap;flex:1 1 auto;}
+  body.theme-nordic .target-line > div{flex-wrap:wrap;justify-content:flex-end;row-gap:6px;margin-left:auto;}
+  body.theme-nordic .actions{grid-template-columns:repeat(auto-fill,minmax(calc(84px*var(--fs)),1fr));}   /* bigger text = fewer, wider buttons */
+  body.theme-nordic .actbtn{min-width:0;overflow:hidden;padding-left:4px;padding-right:4px;font-size:calc(13.5px*var(--fs));}
+  body.theme-nordic .pillbar{flex-wrap:wrap;}
+  body.theme-nordic header .title{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;
+    font-size:calc(min(22px, 19px*var(--fs)));letter-spacing:0.16em;}   /* the title gives way, the buttons stay on one row */
+  body.theme-nordic header .hbtn, body.theme-nordic header .closebtn{flex:0 0 auto;}
+  body.theme-nordic ::-webkit-scrollbar{width:9px}
+  body.theme-nordic ::-webkit-scrollbar-thumb{background:rgba(220,181,92,0.28);border-radius:6px}
+  body.theme-nordic ::-webkit-scrollbar-track{background:transparent}
+</style>
+
+<style id="pwTourStyle">
+  /* ===== first-run tutorial (guided tour). Works with both themes (only the theme variables). ===== */
+  .pw-tour-hl{position:relative;z-index:20001 !important;border-radius:8px;
+    outline:2px solid var(--accent) !important;outline-offset:3px;
+    box-shadow:0 0 0 4000px rgba(0,0,0,0.55), 0 0 18px rgba(220,181,92,0.45) !important;}
+  #pwTourCard{position:fixed;z-index:20002;width:340px;max-width:calc(100vw - 24px);display:none;
+    background:var(--bg2);border:1px solid var(--accent);border-radius:12px;padding:14px 16px 12px;
+    box-shadow:0 12px 40px rgba(0,0,0,0.7);color:var(--fg);pointer-events:auto;
+    font-size:calc(13.5px*var(--fs));line-height:1.5;}
+  #pwTourCard.on{display:block;}
+  #pwTourCard.center{left:50%;top:42%;transform:translate(-50%,-50%);width:420px;}
+  #pwTourCard .tt{font-weight:700;font-size:calc(16px*var(--fs));color:var(--accent);margin-bottom:6px;letter-spacing:0.02em}
+  body.theme-nordic #pwTourCard .tt{font-family:"Palatino Linotype","Book Antiqua",Georgia,serif;letter-spacing:0.05em}
+  #pwTourCard .tb p{margin:0 0 7px}
+  #pwTourCard .tb ul{margin:2px 0 7px;padding-left:18px}
+  #pwTourCard .tb li{margin:2px 0}
+  #pwTourCard kbd{display:inline-block;padding:0 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;
+    background:rgba(0,0,0,0.3);font-family:inherit;font-size:0.92em;color:var(--fg);white-space:nowrap}
+  #pwTourCard .tf{display:flex;align-items:center;gap:8px;margin-top:10px}
+  #pwTourCard .tstep{color:var(--muted);font-size:calc(11.5px*var(--fs));margin-right:auto}
+  #pwTourCard .tbtn{cursor:pointer;padding:4px 12px;border-radius:999px;border:1px solid var(--line);
+    background:rgba(0,0,0,0.25);color:var(--fg);font-size:calc(12.5px*var(--fs));user-select:none}
+  #pwTourCard .tbtn:hover{border-color:var(--accent)}
+  #pwTourCard .tbtn.main{background:var(--accent);color:#1b150c;border-color:var(--accent);font-weight:600}
+  #pwTourCard .tbtn.quiet{border-color:transparent;background:transparent;color:var(--muted)}
+  .pwtourlink{color:var(--accent);cursor:pointer;text-decoration:underline;pointer-events:auto}
 </style>
 </head>
 <body>
@@ -431,6 +555,7 @@
       <span>As: <b id="speakerName">You</b> &middot; To: <b id="targetName">none</b></span>
       <div style="display:flex;gap:7px;align-items:center;">
         <div id="histPill" class="pill" onclick="toggleHistMenu(event)" title="Lines you've sent before — click one to put it back in the box. Ctrl+&uarr;/&darr; in the box cycles them.">&#8635; History</div>
+        <div id="groupPill" class="pill" onclick="toggleGroup()" title="Group react: off / followers / nearby. When on, Narrate sends your text to the whole group - e.g. [everyone is happy] - and each of them reacts in turn; Say speaks your line as normal, then each of them answers it.">Group: off</div>
         <div id="xformPill" class="pill" onclick="toggleTransform()" title="On: the LLM rephrases your text in-character (voiced/generated). Off: used literally / verbatim.">Transform: off</div>
       </div>
     </div>
@@ -439,6 +564,9 @@
       <div class="actbtn" data-act="think"   data-need="text"        data-suboff="literal"  data-subon="LLM"        onclick="fire(this)">Think<small>literal</small></div>
       <div class="actbtn" data-act="narrate" data-need="text"        onclick="fire(this)">Narrate<small>reaction</small></div>
       <div class="actbtn" data-act="system"  data-need="text"        onclick="fire(this)">System<small>context</small></div>
+      <div class="actbtn" data-act="spendtime" data-feature="hours-well-spent" data-need="text,partner" onclick="fire(this)" title="Hours Well Spent: spend a few hours on what you typed (e.g. 'sit by the fire and swap stories for 3 hours') with To (or As); with the Group pill on and nobody picked, with the nearest follower / person. Followers nearby are there too.">Spend time<small>hours pass</small></div>
+      <div class="actbtn" data-act="summon" data-feature="wintersun" data-need="text" onclick="fire(this)" title="Wintersun: type a god's name (or part of it, e.g. 'Akatosh', 'Dagon') to bring them into the scene under Virtual entities, where they can be As or To for Say / Think. The same name again, or 'dismiss Akatosh', sends them away; 'dismiss' sends every summoned god away. No prayer involved.">Summon<small>god</small></div>
+      <div class="actbtn" data-act="godsay" data-feature="wintersun" data-need="text,vespeaker" onclick="fire(this)" title="Wintersun: with a summoned god in As, ask for the god to speak your line out loud in their own voice (To = who they speak to). Brackets are acted out. SkyrimNet's picker still chooses who answers a god, so now and then someone else may answer instead. With the Group pill on, the group answers afterwards.">God says<small>voiced</small></div>
     </div>
   </footer>
   <div class="panelresize" title="Drag to resize"></div>
@@ -460,6 +588,7 @@
     <div class="closebtn" onclick="toggleHelp()">&#10005;</div>
   </div>
   <div class="cbody">
+    <div class="kgrp">New to Playwright? <span class="pwtourlink" onclick="toggleHelp(); pwTourStart();">Start the tutorial</span></div>
     <div class="kgrp">Nearby cast</div>
     <div class="krow"><span class="k"><span class="kkey">&uarr;</span><span class="kkey">&darr;</span></span><span class="kd">Move the cursor through the cast</span></div>
     <div class="krow"><span class="k"><span class="kkey">&larr;</span></span><span class="kd">Move the cursor to you (the player)</span></div>
@@ -500,6 +629,16 @@
     <div class="closebtn" onclick="toggleSettings()">&#10005;</div>
   </div>
   <div class="cbody">
+    <div class="kgrp">Help</div>
+    <div class="setrow">
+      <span class="setlbl">Tutorial<small>A short guided tour of the panel. Runs once on first use; replay it any time.</small></span>
+      <span id="tourStartPill" class="pill" onclick="toggleSettings(); pwTourStart();">Start</span>
+    </div>
+    <div class="kgrp">Look</div>
+    <div class="setrow">
+      <span class="setlbl">Theme<small>Nordic gold, or the original Classic look.</small></span>
+      <span id="themeToggle" class="pill" onclick="toggleTheme()">Nordic gold</span>
+    </div>
     <div class="kgrp">Text size</div>
     <div class="fsrow">
       <span class="fsbtn" onclick="fontStep(-0.1)" title="Smaller">A&minus;</span>
@@ -561,7 +700,8 @@
     // open when you reopen the panel; the CSS just hides it while collapsed.
     if(open){
       try{ document.getElementById("kc").focus(); }catch(e){}
-      if(logPersist) setLogOpen(true);                                       // "Keep log open" -> reassert on every open
+      if(typeof pwFeatures !== "undefined" && pwFeatures.wintersun){ try{ send("pwg_gods"); }catch(e){} }   // Wintersun module: ask PWG_Wintersun for the summoned gods
+      if(logPersist) setLogOpen(true);                                      // "Keep log open" -> reassert on every open
       if(document.body.classList.contains("logopen")) window.pwLogFetch("");  // refresh on reopen
       // Warm the action registry if any pins exist, so a pinned ⋯ click already knows whether the
       // action is param-less (fire) or needs input (open the form) without a first-click stall.
@@ -1051,6 +1191,20 @@
   }
   function setOpacity(pct){ opacity = pct/100; applyOpacity(); }
   applyOpacity();
+  // Magelight edition: Look (Settings) -- "nordic" (default) or "classic" (the original styling), remembered per player.
+  var pwThemeName = "nordic";
+  try{ var _t = localStorage.getItem("pwTheme"); if(_t === "classic" || _t === "nordic") pwThemeName = _t; }catch(e){}
+  function applyTheme(){
+    document.body.classList.toggle("theme-nordic", pwThemeName === "nordic");
+    var el = document.getElementById("themeToggle");
+    if(el){ el.textContent = (pwThemeName === "nordic") ? "Nordic gold" : "Classic"; el.className = "pill" + (pwThemeName === "nordic" ? " on" : ""); }
+  }
+  function toggleTheme(){
+    pwThemeName = (pwThemeName === "nordic") ? "classic" : "nordic";
+    try{ localStorage.setItem("pwTheme", pwThemeName); }catch(e){}
+    applyTheme();
+  }
+  applyTheme();
 
   // --- Action launcher -------------------------------------------------------
   // Fires SkyrimNet *registered actions* from the panel. The DLL fetches the action
@@ -1101,11 +1255,21 @@
     openActionWindow(n, a ? name : null);
   }
 
+  // open a named action's form on this actor. The first open of a session can race the
+  // registry fetch (openActionWindow then falls back to the eligibility-filtered list, which hides
+  // AI-ineligible actions like PWG_Emote), so remember it and jump to the form once it arrives.
+  var pwPendingForm = null;
+  function pwOpenForm(n, name){
+    openActionWindow(n, name);
+    pwPendingForm = scFindAction(name) ? null : { id:n.id, name:name };
+  }
+
   window.pwSetActions = function(json){
     pwActionsLoading = false;
     try{ var p = JSON.parse(json); pwActions = Array.isArray(p) ? p : (p && (p.actions||p.data||p.items)) || []; }
     catch(e){ pwActions = []; }
     Object.keys(actionWins).forEach(function(k){ actionWins[k].renderList(); });
+    if(pwPendingForm){ var pw = actionWins[pwPendingForm.id]; if(pw && pw.showForm) pw.showForm(pwPendingForm.name); pwPendingForm = null; }
     if(scenWin && scenEdit) renderScen();   // editor's execaction picker waits on the registry
   };
   // payload = "<token>\t<eligibility-json>". Response shape is probe-pending; we accept an
@@ -1139,13 +1303,22 @@
              value:p.value, nearby:!!(p.useNearbyActors||p.useNearbyActor),
              def:(p.default!==undefined && p.default!==null ? p.default : ""), optional:!!p.optional };
   }
+  // SkyrimNet's /actions registry drops a parameter's allowedValues, so the Emote form
+  // showed a bare text box. Supply PWG_Emote's list here (same order as pwg_emote.yaml).
+  var PWG_EMOTES = ["Stop", "Greeter: Give", "Greeter: Take", "Greeter: Bow Down", "Greeter: Welcome Gesture", "Greeter: Wave Hand", "Greeter: Open Arms (shrug)", "Greeter: Express Happiness", "Greeter: Come Here", "Greeter: Call Attention", "Patron: Cheer", "Patron: Toast", "Patron: Belly Laugh", "Patron: Eat Bread", "Patron: Drink with Mug", "Patron: Applaud - Light 1", "Patron: Applaud - Light 2", "Patron: Applaud - Sarcastic", "Patron: Applaud - Strong 1", "Patron: Applaud - Strong 2", "Patron: Dance - Joker 1", "Patron: Dance - Joker 2", "Patron: Dance - Joker 3", "Patron: Dance - With Mug", "Patron: Play Drum", "Patron: Play Flute", "Patron: Play Lute", "Soldier: Provoke", "Soldier: Legion Salute", "Soldier: Clean Sword", "Soldier: Punch", "Soldier: Stretch Body", "Soldier: At Attention", "Soldier: Blow Horn", "Soldier: Hands Up", "Soldier: Cower", "Scholar: Teach", "Scholar: Study", "Scholar: Read Book", "Scholar: Take Notes", "Scholar: Discuss", "Scholar: Examine", "Scholar: Read Note", "Scholar: Agitate", "Pilgrim: Look Far", "Pilgrim: Pray", "Pilgrim: Meditate", "Pilgrim: Perform Ritual", "Pilgrim: Point Far 1", "Pilgrim: Point Far 2", "Pilgrim: Point Close", "Pilgrim: Mourn 1", "Pilgrim: Mourn 2", "Pilgrim: Pay Respect", "Servant: Hoe", "Servant: Wipe Brow", "Servant: Sweep Floor", "Servant: Feed Chickens", "Servant: Scared Gesture", "Servant: Holding Tray", "Servant: Kneel Search", "Servant: Stand Search", "Servant: Pick Up", "Servant: Crouch Search", "Rester: Sit on Ground", "Rester: Doze Off", "Rester: Lay Down", "Rester: Warm Hands - Crouched", "Rester: Warm Hands - Standing", "Rester: Keep Warm", "Rester: Kneel"];
   function pwActionParams(a){
     var src = a.parameter_mapping || a.parameterMapping || a.parameters || a.params || null, out = [];
-    if(Array.isArray(src)){ src.forEach(function(p){ out.push(pwNormParam(p)); }); return out; }
+    if(Array.isArray(src)){ src.forEach(function(p){ out.push(pwNormParam(p)); }); return pwFixParams(a, out); }
     var sch = a.parameterSchema;
     if(typeof sch==="string"){ try{ sch = JSON.parse(sch); }catch(e){ sch = null; } }
     if(sch && typeof sch==="object" && !Array.isArray(sch)){
       Object.keys(sch).forEach(function(k){ out.push(pwNormParam({ name:k, type:sch[k] })); });
+    }
+    return pwFixParams(a, out);
+  }
+  function pwFixParams(a, out){
+    if(pwActionName(a) === "PWG_Emote"){
+      out.forEach(function(pm){ if(pm && pm.name === "emote"){ pm.options = PWG_EMOTES.slice(); pm.type = "enum"; if(!pm.def) pm.def = "Stop"; } });
     }
     return out;
   }
@@ -1425,7 +1598,7 @@
   // post-drain idle gap, so it doesn't depend on the exact ms semantics.
   var seq = { running:false, beats:[], i:0, poll:null, to:null, armed:false, quietSince:0, beatStart:0,
               lastStat:{ q:0, ms:999999, tts:true } };
-  var SEQ_POLL=150, SEQ_ARM_TIMEOUT=15000, SEQ_HARD_MAX=30000, SEQ_TAIL=3000, SEQ_GRACE=1800, SEQ_RESET_DROP=150;  // ms; tune in-game
+  var SEQ_POLL=150, SEQ_ARM_TIMEOUT=25000, SEQ_HARD_MAX=30000, SEQ_TAIL=3500, SEQ_GRACE=4000, SEQ_RESET_DROP=150;  // ms; tune in-game
   var pacingLog = [];   // per-run timing samples, written to scenarios/_trace.json on run end (diagnosis)
 
   window.pwSetScenarios = function(json){
@@ -1447,7 +1620,18 @@
     if(scenWin) renderScen();
   };
   // "q|ms|tts" pushed by the DLL relay of PW_PrismaStat. Just cache it; speechTick reads it.
+  // Wintersun module: PWG_Wintersun.psc pushes the summoned Wintersun gods through the same relay as
+  // "gods|<uuid>~<name>;..." ("^" stands for an apostrophe). Playwright's own list only holds the
+  // VirtualEntities config, so these are merged into it on every poll (see pwSetData).
+  var pwgGods = [];
   window.pwBeatStat = function(p){
+    if(typeof p === "string" && p.indexOf("gods|") === 0){
+      pwgGods = p.substring(5).split(";").filter(function(e){ return e.indexOf("~") > 0; }).map(function(e){
+        var k = e.indexOf("~");
+        return { uuid:e.substring(0, k), name:e.substring(k + 1).replace(/\^/g, "'"), entityName:"", mode:"private", voiceId:"", pwgGod:true };
+      });
+      return;
+    }
     var a = (p||"").split("|");
     seq.lastStat = { q:parseInt(a[0],10)||0, ms:parseInt(a[1],10)||0, tts:(a[2]==="1"), nrd:(a[3]==="1") };
   };
@@ -1539,7 +1723,7 @@
     seq._trace.push((now-seq.beatStart)+","+s.q+","+s.ms+","+(s.tts?1:0)+","+(s.nrd?1:0));
     var reset = (seq.prevMs >= 0 && s.ms < seq.prevMs - SEQ_RESET_DROP);   // an audio segment just ended
     var afterGrace = (now - seq.beatStart) >= SEQ_GRACE;   // ignore the PRIOR line's tail bleeding in
-    if((reset && afterGrace) || s.q > 0 || s.nrd){ seq.armed = true; seq.lastReset = now; }
+    if((reset && afterGrace) || s.q > 0){ seq.armed = true; seq.lastReset = now; }   // nrd stays on all beat, it held every beat to SEQ_HARD_MAX
     seq.prevMs = s.ms;
     if(!seq.armed){
       if(now - seq.beatStart > SEQ_ARM_TIMEOUT){ advanceBeat(); }          // never spoke -> skip
@@ -1622,9 +1806,10 @@
     else { renderScenDetail(body, pwScenarios[scenIdx]); }
   }
   function renderScenList(body){
-    body.innerHTML='<div class="awexecbar scbar2"><button class="awexec scbtn-new">＋ New scene</button><button class="awexec scbtn-import" style="flex:0 0 auto">⎘ Paste JSON</button></div><div class="awlist"></div>';
+    body.innerHTML='<div class="awexecbar scbar2"><button class="awexec scbtn-new">＋ New scene</button><button class="awexec scbtn-import" style="flex:0 0 auto">⎘ Paste JSON</button><button class="awexec scbtn-reload" style="flex:0 0 auto" title="Re-read the scenarios folder">↻ Reload</button></div><div class="awlist"></div>';
     body.querySelector(".scbtn-new").onclick=function(){ newScen(); };
     body.querySelector(".scbtn-import").onclick=function(){ scenImport=true; renderScen(); };
+    body.querySelector(".scbtn-reload").onclick=function(){ if(pwScenLoading) return; pwScenLoading=true; renderScen(); window.pwScenariosFetch(); };   // Magelight edition: pick up scenario files added while the game runs
     var L=body.querySelector(".awlist");
     if(!pwScenarios.length){ var em=document.createElement("div"); em.className="awempty"; em.innerHTML='No scenarios yet — create one above,<br>or drop a .json in SKSE/Plugins/SNPlaywright/scenarios/.'; L.appendChild(em); return; }
     pwScenarios.forEach(function(sc, idx){
@@ -1999,6 +2184,23 @@
   // Transform mode: when on, the text actions (Say/Think/Narrate) route through the
   // LLM (rephrased / generated / voiced); when off they're literal/verbatim. The flag
   // rides along in each command payload; Papyrus picks the path.
+  // ---- Group react pill: off -> followers -> nearby ----
+  var pwGroup = "off";
+  try{ var _g = localStorage.getItem("pwGroup"); if(_g==="followers"||_g==="nearby") pwGroup=_g; }catch(e){}
+  function toggleGroup(){
+    pwGroup = (pwGroup==="off") ? "followers" : (pwGroup==="followers" ? "nearby" : "off");
+    try{ localStorage.setItem("pwGroup", pwGroup); }catch(e){}
+    updateGroup();
+  }
+  function updateGroup(){
+    var pill = document.getElementById("groupPill"); if(!pill) return;
+    pill.textContent = "Group: " + pwGroup;
+    pill.className = "pill" + (pwGroup!=="off" ? " on" : "");
+    var nb = document.querySelector('.actbtn[data-act="narrate"] small');
+    if(nb) nb.textContent = (pwGroup==="off") ? "reaction" : (pwGroup==="followers" ? "followers react" : "nearby react");
+    var sb = document.querySelector('.actbtn[data-act="say"] small');
+    if(sb) sb.textContent = (pwGroup==="off") ? (state.transform ? "LLM voice" : "verbatim") : (pwGroup==="followers" ? "followers answer" : "nearby answer");
+  }
   function toggleTransform(){
     state.transform = !state.transform;
     try{ localStorage.setItem("pwTransform", state.transform?"1":"0"); }catch(e){}
@@ -2013,6 +2215,7 @@
       var s = b.querySelector("small"); if(!s) return;
       s.textContent = state.transform ? (b.getAttribute("data-subon")||"") : (b.getAttribute("data-suboff")||"");
     });
+    updateGroup();   // keep Say's "followers answer" label while the Group pill is on
   }
 
   // ---- C++ -> JS : push nearby-NPC data (called via InteropCall) ----
@@ -2027,6 +2230,7 @@
       // speakers. The built-in technical ones (Game Master, Narrator, Player Thoughts, System Voice)
       // carry conversationMode "system" and are filtered out -- they're engine plumbing, not roles.
       var vrt = (d.virtual || []).filter(function(v){ return (v.mode||"") !== "system"; });
+      pwgGods.forEach(function(g){ if(!vrt.some(function(v){ return v.uuid === g.uuid; })) vrt.push(g); });
       var sig = (d.directorMode?1:0)+"|"+(d.pauseGame?1:0)+"|"+(d.whisper?1:0)+"|"+
                 (d.gamemaster?1:0)+"|"+(d.npcReactions?1:0)+"|"+(state.showVirtual?1:0)+"|"+
                 (d.allActors?1:0)+"|"+(d.stale?1:0)+"|"+
@@ -2224,14 +2428,31 @@
     { id:"prompt",    label:"Prompt", labelSelf:"Prompt (you)" }
   ];
   var pwMenu = PW_MENU_DEFAULT;
+  // Magelight edition: an optional module switches on its own footer buttons. Its button fragment
+  // carries a marker item { "id": "...", "feature": "<name>", "showWhen": "never" } instead of a menu
+  // button; markers are taken out of the menu here and every .actbtn[data-feature=<name>] is shown.
+  // ("showWhen": "never" keeps a marker hidden on older pages that do not know about features.)
+  var pwFeatures = {};
+  function pwApplyFeatures(){
+    document.querySelectorAll(".actbtn[data-feature]").forEach(function(b){
+      b.classList.toggle("feat-on", !!pwFeatures[b.getAttribute("data-feature")]);
+    });
+    try{ refreshButtons(); }catch(_){}
+  }
   window.pwSetMenu = function(json){
+    pwFeatures = {};
     try{
       var arr = JSON.parse(json);
       if(Array.isArray(arr)){
         var flat = arr.reduce(function(a,b){ return a.concat(Array.isArray(b) ? b : [b]); }, []);
+        flat = flat.filter(function(c){
+          if(c && typeof c.feature === "string"){ pwFeatures[c.feature] = true; return false; }
+          return true;
+        });
         pwMenu = flat.length ? flat : PW_MENU_DEFAULT;
       }
     }catch(_){ pwMenu = PW_MENU_DEFAULT; }
+    pwApplyFeatures();
   };
 
   // Evaluate one showWhen token against a cast member. Unknown positive tokens never match
@@ -2284,13 +2505,15 @@
       d.textContent = (n.player && cfg.labelSelf) ? cfg.labelSelf : (cfg.label || cfg.id);
       if(cfg.bg) d.style.background = cfg.bg;
       if(cfg.fg) d.style.color = cfg.fg;
-      var act = cfg.id, action = cfg.action, args = cfg.args;
+      var act = cfg.id, action = cfg.action, args = cfg.args, form = !!cfg.form;
       d.onclick = function(e){
         e.stopPropagation(); closeCtxMenu();
         // cfg.action -> fire that SkyrimNet action on this actor (n = the performer/originator),
         // exactly like the Actions… launcher's Execute button. cfg.args supplies fixed params
         // (omit for none). Otherwise fall back to the plain id|npcId ModEvent command.
-        if(action){ quickAction(n, action, args); } else { quickFire(act, n); }
+        // cfg.form -> open that action's parameter form instead of firing it (Emote…).
+        if(action && form){ pwOpenForm(n, action); }
+        else if(action){ quickAction(n, action, args); } else { quickFire(act, n); }
       };
       m.appendChild(d);
       return true;
@@ -2415,7 +2638,11 @@
       var ok = true;
       if(need.indexOf("target")>=0 && !hasActor) ok=false;
       if(need.indexOf("text")>=0 && !hasText) ok=false;
-      if(veSel){ var act=b.getAttribute("data-act"); if(act!=="say" && act!=="think" && act!=="narrate") ok=false; }
+      if(need.indexOf("to")>=0 && (!state.target || state.target===state.speaker)) ok=false;
+      if(need.indexOf("partner")>=0 && !state.target && !state.speaker && pwGroup==="off") ok=false;
+      if(need.indexOf("vespeaker")>=0 && !(state.speaker && state.speaker.indexOf("ve:")===0)) ok=false;
+      if(b.hasAttribute("data-feature") && !b.classList.contains("feat-on")) ok=false;   // module not installed
+      if(veSel){ var act=b.getAttribute("data-act"); if(act!=="say" && act!=="think" && act!=="narrate" && act!=="summon" && act!=="godsay") ok=false; }
       b.classList.toggle("disabled", !ok);
     });
   }
@@ -2424,8 +2651,52 @@
     if(btn.classList.contains("disabled")) return;
     var act = btn.getAttribute("data-act");
     var text = document.getElementById("text").value.trim();
+    // Spend time (Hours Well Spent module): Hours Well Spent with To (or As, or the group's nearest), "3 hours" in the text sets the length
+    if(act === "spendtime"){
+      var hm = text.match(/(\d+)\s*(?:h|hrs?|hours?)\b/i);
+      var hrs = hm ? Math.max(1, Math.min(8, parseInt(hm[1], 10))) : "";
+      send("pwg_spendtime|" + (state.target || state.speaker || "") + "|" + pwGroup + "|" + hrs + "|" + text);
+      histPush(act, text);
+      document.getElementById("text").value = "";
+      refreshButtons();
+      return;
+    }
+    // God says (Wintersun module): the summoned god in As speaks the line in their own voice (PWG_Wintersun.GodSay)
+    if(act === "godsay"){
+      var gTo = state.target ? (state.targetName || "") : "";
+      send("pwg_godsay|" + state.speaker + "|" + (state.speakerName || "") + "|" + gTo + "|" + text);
+      if(pwGroup !== "off"){
+        send("pwg_heard_" + pwGroup + "|" + state.speaker + "|0|" + (state.speakerName || "") + "|" + (state.target || "") + "|" + text);
+      }
+      histPush(act, text);
+      document.getElementById("text").value = "";
+      refreshButtons();
+      return;
+    }
+    // Summon (Wintersun module): switch the named Wintersun god on as a virtual entity (or off again) - PWG_Wintersun.psc
+    if(act === "summon"){
+      send("pwg_summon|" + text);
+      histPush(act, text);
+      document.getElementById("text").value = "";
+      state.showVirtual = true;
+      render();
+      refreshButtons();
+      return;
+    }
+    // Group react: Narrate goes to every follower / everyone nearby (handled by PWG_Group.psc)
+    if(act === "narrate" && pwGroup !== "off"){
+      send("pwg_react_" + pwGroup + "||0||" + text);
+      histPush(act, text);
+      document.getElementById("text").value = "";
+      refreshButtons();
+      return;
+    }
     // payload: action|target|transform|speaker|text  (text last so it may contain '|')
     send(act + "|" + (state.target || "") + "|" + (state.transform ? "1" : "0") + "|" + (state.speaker || "") + "|" + text);
+    // Group react: after a Say, every follower / everyone nearby answers the line (PWG_Group.psc)
+    if(act === "say" && pwGroup !== "off"){
+      send("pwg_heard_" + pwGroup + "|" + (state.speaker || "") + "|" + (state.transform ? "1" : "0") + "|" + (state.speakerName || "") + "|" + (state.target || "") + "|" + text);
+    }
     histPush(act, text);
     // clear the text box after a spoken/thought/narrate action
     document.getElementById("text").value = "";
@@ -2605,6 +2876,7 @@
   function esc(s){ return (s||"").replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   updateXform();   // reflect the restored Transform-mode state on the pill + subtitles
+  updateGroup();   // restore the Group react pill
 
   var textBox = document.getElementById("text");
   textBox.addEventListener("input", refreshButtons);
@@ -2777,8 +3049,90 @@
   // preventDefault can't stop that. So the DLL swallows those keys before any consumer
   // sees them and forwards the name here via InteropCall → pwKey(). Letters still flow
   // through CEF normally (handled by the keydown listener below) so composing works.
-  window.pwKey = function(name){
+  // Magelight edition: the DLL forwards nav keys from the game's input list (pwKey); under
+  // Magelight the page ALSO gets the native keydown from the window. Whichever arrives first wins and
+  // the other copy of the same key within 300 ms is dropped, so a key never acts twice and still works
+  // if Magelight keeps the key from the game's input list.
+  var pwLastKey = { n:"", t:0, src:"" };
+  function pwKeyFrom(src, name){
+    var now = Date.now();
+    if(pwLastKey.n === name && pwLastKey.src !== src && now - pwLastKey.t < 300) return;
+    pwLastKey = { n:name, t:now, src:src };
+    pwKeyCore(name);
+  }
+  window.pwKey = function(name){ pwKeyFrom("dll", name); };
+  var PW_NAV_CODES = { ArrowUp:"ArrowUp", ArrowDown:"ArrowDown", ArrowLeft:"ArrowLeft", ArrowRight:"ArrowRight",
+    Tab:"Tab", Delete:"Delete", Enter:"Enter", NumpadEnter:"Enter", Digit1:"1", Digit2:"2", Digit3:"3", Digit4:"4",
+    Digit0:"0", Minus:"-", Comma:",", Equal:"=", Period:".", Slash:"/" };
+  var PW_NAV_KEYS = { ArrowUp:1, ArrowDown:1, ArrowLeft:1, ArrowRight:1, Tab:1, Delete:1, Enter:1,
+    "1":1, "2":1, "3":1, "4":1, "0":1, "-":1, ",":1, "=":1, ".":1, "/":1 };
+  function pwNavName(e){
+    var n = (e.code && PW_NAV_CODES[e.code]) || (e.key && PW_NAV_KEYS[e.key] ? e.key : "");
+    if(n === "Enter" && e.ctrlKey) n = "CtrlEnter";
+    return n;
+  }
+  // Magelight edition: the MCM open/close binding, pushed by the DLL ("dik|modifierDik|requireModifier").
+  // While the panel holds UI mode only the page sees the keyboard, so the page closes the panel on it.
+  var pwToggle = { key:-1, mod:-1, req:true };
+  window.pwSetToggle = function(s){
+    var a = String(s || "").split("|");
+    pwToggle = { key:parseInt(a[0], 10), mod:parseInt(a[1], 10), req:a[2] === "1" };
+  };
+  // DirectInput scancode -> KeyboardEvent.code
+  var PW_DIK_CODE = {
+    1:"Escape", 2:"Digit1", 3:"Digit2", 4:"Digit3", 5:"Digit4", 6:"Digit5", 7:"Digit6", 8:"Digit7", 9:"Digit8",
+    10:"Digit9", 11:"Digit0", 12:"Minus", 13:"Equal", 14:"Backspace", 15:"Tab", 16:"KeyQ", 17:"KeyW", 18:"KeyE",
+    19:"KeyR", 20:"KeyT", 21:"KeyY", 22:"KeyU", 23:"KeyI", 24:"KeyO", 25:"KeyP", 26:"BracketLeft", 27:"BracketRight",
+    28:"Enter", 29:"ControlLeft", 30:"KeyA", 31:"KeyS", 32:"KeyD", 33:"KeyF", 34:"KeyG", 35:"KeyH", 36:"KeyJ",
+    37:"KeyK", 38:"KeyL", 39:"Semicolon", 40:"Quote", 41:"Backquote", 42:"ShiftLeft", 43:"Backslash", 44:"KeyZ",
+    45:"KeyX", 46:"KeyC", 47:"KeyV", 48:"KeyB", 49:"KeyN", 50:"KeyM", 51:"Comma", 52:"Period", 53:"Slash",
+    54:"ShiftRight", 55:"NumpadMultiply", 56:"AltLeft", 57:"Space", 58:"CapsLock", 59:"F1", 60:"F2", 61:"F3",
+    62:"F4", 63:"F5", 64:"F6", 65:"F7", 66:"F8", 67:"F9", 68:"F10", 69:"NumLock", 70:"ScrollLock", 71:"Numpad7",
+    72:"Numpad8", 73:"Numpad9", 74:"NumpadSubtract", 75:"Numpad4", 76:"Numpad5", 77:"Numpad6", 78:"NumpadAdd",
+    79:"Numpad1", 80:"Numpad2", 81:"Numpad3", 82:"Numpad0", 83:"NumpadDecimal", 86:"IntlBackslash", 87:"F11",
+    88:"F12", 100:"F13", 101:"F14", 102:"F15", 156:"NumpadEnter", 157:"ControlRight", 181:"NumpadDivide",
+    183:"PrintScreen", 184:"AltRight", 197:"Pause", 199:"Home", 200:"ArrowUp", 201:"PageUp", 203:"ArrowLeft",
+    205:"ArrowRight", 207:"End", 208:"ArrowDown", 209:"PageDown", 210:"Insert", 211:"Delete",
+    141:"NumpadEqual", 179:"NumpadComma", 219:"MetaLeft", 220:"MetaRight", 221:"ContextMenu"
+  };
+  // Keys held down right now (KeyboardEvent.code), so ANY key can be the MCM modifier, not just Shift/Ctrl/Alt.
+  var pwHeld = {};
+  document.addEventListener("keydown", function(e){ if(e.code) pwHeld[e.code] = true; }, true);
+  document.addEventListener("keyup",   function(e){ if(e.code) delete pwHeld[e.code]; }, true);
+  window.addEventListener("blur", function(){ pwHeld = {}; });
+  // SkyUI/SKSE mouse key codes (256+) -> MouseEvent.button, for a mouse button bound as the toggle.
+  var PW_MOUSE_BUTTON = { 256:0, 257:2, 258:1, 259:3, 260:4 };
+  function pwModifierHeld(dik, e){
+    var c = PW_DIK_CODE[dik] || "";
+    if(c.indexOf("Shift") === 0)   return !!e.shiftKey;
+    if(c.indexOf("Control") === 0) return !!e.ctrlKey;
+    if(c.indexOf("Alt") === 0)     return !!e.altKey;
+    return !!(c && pwHeld[c]);     // any other key bound as the modifier: is it held right now?
+  }
+  // A mouse button bound as the toggle (middle / side buttons): close on it, with the modifier if required.
+  document.addEventListener("mousedown", function(e){
     if(!document.body.classList.contains("open")) return;
+    var b = PW_MOUSE_BUTTON[pwToggle.key];
+    if(b === undefined || e.button !== b) return;
+    if(pwToggle.req && pwToggle.mod > 0 && !pwModifierHeld(pwToggle.mod, e)) return;
+    e.preventDefault(); e.stopPropagation();
+    window.pwClose("");
+  }, true);
+  function pwIsToggle(e){
+    if(!(pwToggle.key > 0)) return false;
+    var code = PW_DIK_CODE[pwToggle.key];
+    if(!code || e.code !== code) return false;
+    if(!pwToggle.req || !(pwToggle.mod > 0)) return true;
+    return pwModifierHeld(pwToggle.mod, e);
+  }
+  function pwKeyCore(name){
+    if(!document.body.classList.contains("open")) return;
+    if(typeof pwTourActive === "function" && pwTourActive()){    // the tutorial owns the nav keys while it is up
+      if(pwTour.i < 0){ return; }
+      if(name === "ArrowRight" || name === "Enter") pwTourShow(pwTour.i + 1);
+      else if(name === "ArrowLeft") pwTourShow(pwTour.i - 1);
+      return;
+    }
 
     // An open action menu captures navigation first.
     if(nav.menu>=0 && document.getElementById("ctxMenu").classList.contains("open")){
@@ -2859,7 +3213,21 @@
   // pwKey above, not here — the DLL swallows them.)
   document.addEventListener("keydown", function(e){
     if(!document.body.classList.contains("open")) return;
-    if(e.key==="Escape") return;                                  // owned by the DLL
+    if(e.key==="Escape"){ pwEscapeFallback(); return; }           // DLL first; the page only if it didn't
+    // Magelight edition: a nav key the DLL did not forward (Magelight gave it to the page only)
+    // still navigates; pwKeyFrom drops the second copy when the DLL forwards it too.
+    var pwAe = document.activeElement;
+    var pwTypingHere = (pwAe && pwAe.closest && pwAe.closest(".actionwin")) || (pwAe && pwAe.id==="npcFilter") ||
+                       pwAe===textBox || (pwAe && pwAe.classList && pwAe.classList.contains("edta"));
+    if(!pwTypingHere && pwIsToggle(e)){                           // the MCM open/close binding: close
+      e.preventDefault();
+      if(!e.repeat) window.pwClose("");
+      return;
+    }
+    if(!pwTypingHere && !e.repeat){
+      var pwNav = pwNavName(e);
+      if(pwNav){ setTimeout(function(){ pwKeyFrom("page", pwNav); }, 80); }
+    }
     // Menu open: the DLL-forwarded pwKey owns these keys. preventDefault so CEF's native
     // default doesn't ALSO fire -- notably Tab, whose focus-move would jump into the compose
     // box (typing mode) the instant a menu item is fired with Tab. (This listener can run
@@ -2890,7 +3258,32 @@
   // Escape is driven by the DLL (the game doesn't deliver Escape to PrismaUI
   // views). When typing, the DLL calls pwBlurText to exit the box (1st Escape);
   // otherwise it collapses the panel directly (2nd Escape / not typing).
+  // Magelight edition: Magelight hands Escape to the page (the view captures it so Escape never
+  // closes the panel). The DLL still calls pwBlurText when it sees Escape in the game's input list; if
+  // it does not within 150 ms, the page leaves the text box itself.
+  var pwLastBlur = 0;
+  // Magelight edition: Esc works in steps, like a game menu: 1) leave the text box / cancel an edit, 2) close an
+  // open small menu (the ⋯ menu, History, Settings, Controls), 3) close the panel. (Under PrismaUI Esc never
+  // closed the panel because of an input-capture leak; Magelight hands UI mode back cleanly.)
+  function pwEscapeFallback(){
+    var at = Date.now();                 // this Escape; only a blur from THIS key press counts as handled
+    var ae = document.activeElement;   // read now: a blur may land before the timer
+    var typing = ae===textBox || (ae && ae.classList && ae.classList.contains("edta")) ||
+                 (ae && ae.tagName && (ae.tagName==="INPUT" || ae.tagName==="TEXTAREA") && ae.id!=="kc");
+    setTimeout(function(){
+      if(pwLastBlur >= at - 50) return;                             // the DLL already handled this Escape
+      if(typing){ window.pwBlurText(); return; }
+      var ctx = document.getElementById("ctxMenu");
+      if(ctx && ctx.classList.contains("open")){ closeCtxMenu(); return; }
+      var hm = document.getElementById("histMenu");
+      if(hm && hm.classList.contains("open")){ closeHistMenu(); return; }
+      if(document.body.classList.contains("setopen")){ toggleSettings(); return; }
+      if(document.body.classList.contains("helpopen")){ toggleHelp(); return; }
+      window.pwClose("");                                             // nothing else open: close the panel
+    }, 150);
+  }
   window.pwBlurText = function(){
+    pwLastBlur = Date.now();
     // If a log message is being edited, the first Escape cancels that edit (reverts it).
     // Otherwise it just exits the compose box. (The .edta's own Escape handler can't fire —
     // the game doesn't deliver Escape to CEF — so the DLL routes Escape through here.)
@@ -2898,6 +3291,213 @@
     if(openEd && openEd._pwCancel){ openEd._pwCancel(); return; }
     try{ textBox.blur(); document.getElementById("kc").focus(); }catch(_){}
   };
+
+  // ===================== first-run tutorial (guided tour) =====================
+  // First time the panel opens in game: a welcome card offers the tour ("Show me around" / "Not now" /
+  // "Don't ask again"). "Not now" asks again on the next game start. Settings > Help > Tutorial and the
+  // Controls window replay it any time. localStorage pwTour: "" = never asked, "done" = seen or declined.
+  var pwTour = { on:false, i:0, hl:null, askedThisSession:false };
+  function pwTourCard(){
+    var c = document.getElementById("pwTourCard");
+    if(!c){ c = document.createElement("div"); c.id = "pwTourCard"; document.body.appendChild(c); }
+    return c;
+  }
+  var PW_CODE_LABEL = { Minus:"-", Equal:"=", Comma:",", Period:".", Slash:"/", Semicolon:";", Quote:"'",
+    BracketLeft:"[", BracketRight:"]", Backslash:"\\", Backquote:"`", Space:"Space", Enter:"Enter", Tab:"Tab",
+    Backspace:"Backspace", Escape:"Esc", ShiftLeft:"Shift", ShiftRight:"Right Shift", ControlLeft:"Ctrl",
+    ControlRight:"Right Ctrl", AltLeft:"Alt", AltRight:"Right Alt", ArrowUp:"↑", ArrowDown:"↓",
+    ArrowLeft:"←", ArrowRight:"→", PageUp:"Page Up", PageDown:"Page Down", Insert:"Insert", Delete:"Del",
+    Home:"Home", End:"End", CapsLock:"Caps Lock", NumpadEnter:"Num Enter" };
+  var PW_MOUSE_LABEL = { 256:"Left mouse", 257:"Right mouse", 258:"Middle mouse", 259:"Mouse 4", 260:"Mouse 5" };
+  function pwKeyLabel(dik){
+    if(PW_MOUSE_LABEL[dik]) return PW_MOUSE_LABEL[dik];
+    var c = PW_DIK_CODE[dik]; if(!c) return "key " + dik;
+    if(PW_CODE_LABEL[c]) return PW_CODE_LABEL[c];
+    if(c.indexOf("Key") === 0) return c.substring(3);
+    if(c.indexOf("Digit") === 0) return c.substring(5);
+    if(c.indexOf("Numpad") === 0) return "Num " + c.substring(6);
+    return c;
+  }
+  function pwToggleLabel(){
+    if(!(pwToggle.key > 0)) return "your Playwright key (set in the MCM)";
+    var k = "<kbd>" + pwKeyLabel(pwToggle.key) + "</kbd>";
+    if(pwToggle.req && pwToggle.mod > 0) k = "<kbd>" + pwKeyLabel(pwToggle.mod) + "</kbd> + " + k;
+    return k;
+  }
+  var PW_TOUR = [
+    { sel:"#npcs", t:"The cast",
+      b:function(){ return "<p>Everyone in the scene: the people SkyrimNet counts as nearby.</p><ul>" +
+        "<li><b>Click</b> a name: they become <b>As</b>, the one who acts or speaks.</li>" +
+        "<li><b>Ctrl + click</b> a name: they become <b>To</b>, the one being spoken to.</li>" +
+        "<li><b>⋯</b> beside a name: quick actions for that person.</li></ul>"; } },
+    { sel:".target-line", t:"As and To",
+      b:function(){ return "<p>Shows who acts (<b>As</b>, you by default) and who they address (<b>To</b>, nobody by default).</p>" +
+        "<p><kbd>Del</kbd> clears both.</p>"; } },
+    { sel:"#text", t:"Write the moment",
+      b:function(){ return "<p>Type what should happen. Spoken words are said <b>exactly as you write them</b>.</p>" +
+        "<p>Put stage directions in <b>[square brackets]</b>, e.g. <i>[whispering, leaning in] Not here.</i> The character acts the direction out and never reads it aloud.</p>" +
+        "<p><kbd>Enter</kbd> sends, <kbd>Shift</kbd> + <kbd>Enter</kbd> adds a new line.</p>"; } },
+    { sel:".actions", t:"What to send",
+      b:function(){ return "<ul>" +
+        "<li><b>Say</b>: As speaks your line out loud.</li>" +
+        "<li><b>Think</b>: an inner thought, unspoken.</li>" +
+        "<li><b>Narrate</b>: describe something happening; the people there react to it.</li>" +
+        "<li><b>System</b>: background context the AI keeps in mind. Nobody says it.</li></ul>" +
+        "<p><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> pick one, then type. Any extra buttons come from add-ons you have installed.</p>"; } },
+    { sel:"#xformPill", t:"Transform and History",
+      b:function(){ return "<ul>" +
+        "<li><b>Transform</b> on: the AI rephrases your line in the character's own voice. Off: word for word, as written.</li>" +
+        "<li><b>History</b>: lines you sent before. Click one to put it back in the box (or <kbd>Ctrl</kbd> + <kbd>\u2191</kbd> / <kbd>\u2193</kbd> while typing).</li></ul>"; } },
+    { sel:"#groupPill", t:"Group: who answers",
+      when:function(){ return !!document.getElementById("groupPill"); },
+      b:function(){ return "<p>Click to cycle <b>off \u2192 followers \u2192 nearby</b>.</p><ul>" +
+        "<li><b>Say</b> with Group on: your line is spoken as normal, then each of your followers (or everyone nearby) answers it in turn.</li>" +
+        "<li><b>Narrate</b> with Group on: describe a moment, e.g. <i>[a wolf howls close by]</i> or <i>[everyone is in high spirits]</i>, and each of them reacts in their own way, one after another.</li>" +
+        "<li><b>off</b>: only As speaks or reacts, as usual.</li></ul>" +
+        "<p>The small labels under Say and Narrate change to show who will answer.</p>"; } },
+    { sel:".npc .npcmenu", t:"Quick actions (\u22EF)",
+      b:function(){
+        var extra = [];
+        if(pwMenuHas("pwg_emote")) extra.push("<li><b>Emote\u2026</b> and the <b>Mood</b> buttons: play a gesture or a mood on them (vanilla animations).</li>");
+        if(pwMenuHas("pwg_followers") || pwMenuHas("pwg_nearby")) extra.push("<li>On <b>your own row</b>: <b>Prompt all followers</b> / <b>Prompt everyone nearby</b> (each of them speaks in turn), and <b>Followers: \u2026</b> / <b>Nearby: \u2026</b> moods for the whole group.</li>");
+        var mods = [];
+        if(pwMenuHasAction("GiveGold") || pwMenuHasAction("WaitForPlayerHere")) mods.push("SeverActions (give / take, wait, follow, tie up\u2026)");
+        if(pwMenuHasAction("drink_alcohol")) mods.push("iActions (drink, meal, stumble)");
+        if(pwMenuHas("pwg_hugme") || pwMenuHas("pwg_feed")) mods.push("Paired Animations (hug, feed)");
+        if(pwMenuHas("pwg_bathe")) mods.push("Bathing in Skyrim (followers bathe)");
+        if(mods.length) extra.push("<li>Buttons from your other mods: " + mods.join(", ") + ".</li>");
+        return "<p>The <b>\u22EF</b> beside a name opens that person's actions:</p><ul>" +
+          "<li><b>Prompt</b>: make them speak up now, in their own words.</li>" +
+          "<li><b>Think to Self</b>: let them have a thought (shown in the log).</li>" +
+          "<li><b>Actions\u2026</b>: everything SkyrimNet lets them do, with a form for the details.</li>" +
+          extra.join("") + "</ul>"; } },
+    { sel:".actbtn.feat-on", t:"Extra actions",
+      when:function(){ return !!document.querySelector(".actbtn.feat-on"); },
+      b:function(){ var li = [];
+        if(pwActOn("spendtime")) li.push("<li><b>Spend time</b> (Hours Well Spent): pass a few hours doing what you typed with the person in To or As, e.g. <i>3 hours fishing on the dock</i>. The game skips ahead and they remember it.</li>");
+        if(pwActOn("summon")) li.push("<li><b>Summon</b> (Wintersun): type a god's name to bring them into the scene as a voice; again to dismiss.</li>");
+        if(pwActOn("godsay")) li.push("<li><b>God says</b>: with a summoned god in As, the god speaks your line in their own voice.</li>");
+        return "<ul>" + li.join("") + "</ul>"; } },
+    { sel:".pillbar", t:"Scene switches",
+      b:function(){ return "<ul>" +
+        "<li><b>Director</b>: step out of the scene and direct it from outside. NPCs stop treating you as present.</li>" +
+        "<li><b>Pause</b>: freeze the game while the panel is open.</li>" +
+        "<li><b>Whisper</b>, <b>GameMaster</b>, <b>Auto</b>, <b>NPC React</b>: SkyrimNet's own switches, shown live.</li>" +
+        "<li><b>Interrupt</b> cuts everyone off; <b>Continue</b> nudges the scene onward.</li></ul>"; } },
+    { sel:"#scenBtn", t:"Scenarios",
+      b:function(){ return "<p>Ready-made multi-line scenes. Pick one to play it beat by beat, write your own, or paste one in.</p>" +
+        "<p>Added scenario files while the game was running? Press <b>↻ Reload</b> in that list.</p>"; } },
+    { sel:"#logBtn", t:"Log, Settings, Controls",
+      b:function(){ return "<ul>" +
+        "<li><b>💬 Log</b>: everything said, with edit and delete.</li>" +
+        "<li><b>⚙ Settings</b>: look, text size, opacity, and this tutorial again.</li>" +
+        "<li><b>?</b> Controls: every keyboard shortcut.</li></ul>"; } },
+    { sel:null, t:"Opening and closing",
+      b:function(){ return "<p>Open and close the panel with " + pwToggleLabel() + ". Change it in the MCM.</p><ul>" +
+        "<li>Hold the <b>right mouse button</b> to look around without closing.</li>" +
+        "<li><kbd>Esc</kbd> leaves the text box first, closes an open menu next, and then closes the panel.</li></ul>" +
+        "<p>That's it. Have fun directing!</p>"; } }
+  ];
+  function pwMenuHas(id){ return (typeof pwMenu !== "undefined") && pwMenu.some(function(c){ return c && c.id === id; }); }
+  function pwActOn(act){ var b = document.querySelector('.actbtn[data-act="' + act + '"]');
+    return !!(b && (!b.hasAttribute("data-feature") || b.classList.contains("feat-on"))); }
+  function pwMenuHasAction(a){ return (typeof pwMenu !== "undefined") && pwMenu.some(function(c){ return c && c.action === a; }); }
+  function pwTourSteps(){ return PW_TOUR.filter(function(st){ return !st.when || st.when(); }); }
+  function pwTourActive(){ return pwTour.on; }
+  function pwTourClearHl(){ if(pwTour.hl){ pwTour.hl.classList.remove("pw-tour-hl"); pwTour.hl = null; } }
+  function pwTourPlace(card, el){
+    card.classList.remove("center");
+    if(!el){ card.classList.add("center"); card.style.left = ""; card.style.top = ""; return; }
+    var r = el.getBoundingClientRect();
+    var cw = card.offsetWidth || 340, ch = card.offsetHeight || 220;
+    var x = r.right + 18, y = r.top;
+    var panel = document.getElementById("panel");
+    if(panel){ var pr = panel.getBoundingClientRect(); if(x < pr.right + 14) x = pr.right + 14; }   // beside the panel
+    if(x + cw > window.innerWidth - 12) x = Math.max(12, r.left - cw - 18);
+    if(y + ch > window.innerHeight - 12) y = window.innerHeight - ch - 12;
+    if(y < 12) y = 12;
+    card.style.left = x + "px"; card.style.top = y + "px"; card.style.transform = "none";
+  }
+  function pwTourShow(i){
+    if(i < 0) i = 0;
+    if(!pwTour.steps) pwTour.steps = pwTourSteps();
+    if(i >= pwTour.steps.length){ pwTourEnd(true); return; }
+    pwTour.i = i; pwTour.on = true;
+    var st = pwTour.steps[i], card = pwTourCard();
+    pwTourClearHl();
+    var el = st.sel ? document.querySelector(st.sel) : null;
+    if(el && el.offsetParent !== null){ el.classList.add("pw-tour-hl"); pwTour.hl = el; } else { el = null; }
+    var last = (i === pwTour.steps.length - 1);
+    card.innerHTML = '<div class="tt">' + st.t + '</div><div class="tb">' + st.b() + '</div>' +
+      '<div class="tf"><span class="tstep">' + (i + 1) + ' / ' + pwTour.steps.length + '</span>' +
+      (i > 0 ? '<span class="tbtn" data-t="back">Back</span>' : '<span class="tbtn quiet" data-t="end">Skip tour</span>') +
+      '<span class="tbtn main" data-t="next">' + (last ? 'Finish' : 'Next') + '</span></div>';
+    card.className = "on";
+    card.style.transform = "";
+    pwTourPlace(card, el);
+    card.onclick = function(e){
+      var t = e.target && e.target.getAttribute && e.target.getAttribute("data-t");
+      if(t === "next") pwTourShow(pwTour.i + 1);
+      else if(t === "back") pwTourShow(pwTour.i - 1);
+      else if(t === "end") pwTourEnd(true);
+    };
+  }
+  function pwTourStart(){
+    if(!document.body.classList.contains("open")) return;
+    pwTour.steps = pwTourSteps();
+    pwTourShow(0);
+  }
+  function pwTourEnd(markDone){
+    pwTourClearHl();
+    var c = document.getElementById("pwTourCard"); if(c){ c.className = ""; c.innerHTML = ""; }
+    pwTour.on = false;
+    if(markDone){ try{ localStorage.setItem("pwTour", "done"); }catch(e){} }
+  }
+  function pwTourWelcome(){
+    // closed again during the 350 ms wait (e.g. a quick double tap of the key): don't float the card over
+    // a closed panel; offer it again on the next open instead
+    if(!document.body.classList.contains("open")){ pwTour.askedThisSession = false; return; }
+    var card = pwTourCard();
+    pwTourClearHl();
+    pwTour.on = true; pwTour.i = -1;
+    card.innerHTML = '<div class="tt">Welcome to Playwright</div><div class="tb">' +
+      '<p>Direct your SkyrimNet scenes: tell anyone what to say, think or do, set up who talks to whom, and play out whole scenes.</p>' +
+      '<p>Want a one-minute tour of the panel?</p></div>' +
+      '<div class="tf"><span class="tstep"></span>' +
+      '<span class="tbtn quiet" data-t="never">Don\'t ask again</span>' +
+      '<span class="tbtn" data-t="later">Not now</span>' +
+      '<span class="tbtn main" data-t="go">Show me around</span></div>';
+    card.className = "on center";
+    card.style.left = ""; card.style.top = ""; card.style.transform = "";
+    card.onclick = function(e){
+      var t = e.target && e.target.getAttribute && e.target.getAttribute("data-t");
+      if(t === "go"){ pwTour.steps = pwTourSteps(); pwTourShow(0); }
+      else if(t === "later") pwTourEnd(false);
+      else if(t === "never") pwTourEnd(true);
+    };
+  }
+  function pwTourMaybeWelcome(){
+    if(pwTour.on || pwTour.askedThisSession) return;
+    if(!document.body.classList.contains("ingame")) return;
+    var st = ""; try{ st = localStorage.getItem("pwTour") || ""; }catch(e){}
+    if(st === "done") return;
+    pwTour.askedThisSession = true;
+    setTimeout(pwTourWelcome, 350);   // let the panel finish opening first
+  }
+  // Open -> maybe offer the tour; close -> drop it (the tour only makes sense on an open panel).
+  (function(){
+    var orig = window.pwSetOpen;
+    window.pwSetOpen = function(v){
+      orig(v);
+      if(String(v) === "1") pwTourMaybeWelcome();
+      else if(pwTour.on) pwTourEnd(false);
+    };
+  })();
+  // Keys while the tour is up: Esc ends it, Enter / right arrow = Next, left arrow = Back.
+  document.addEventListener("keydown", function(e){
+    if(!pwTour.on) return;
+    if(e.key === "Escape"){ e.preventDefault(); e.stopImmediatePropagation(); pwTourEnd(pwTour.i >= 0); }
+  }, true);
   // Initial data arrives when the panel is opened (C++ pushes on toggle), so no
   // JS->C++ "ready" ping is needed here.
 </script>

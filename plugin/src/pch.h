@@ -26,4 +26,9 @@ namespace util
 
 #define DLLEXPORT __declspec(dllexport)
 
+// Magelight port: newer CommonLibSSE-NG (2026-12) no longer defines SKSEAPI
+#ifndef SKSEAPI
+#	define SKSEAPI __cdecl
+#endif
+
 #define RELOCATION_OFFSET(SE, AE) REL::VariantOffset(SE, AE, 0).offset()

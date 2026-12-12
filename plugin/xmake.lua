@@ -23,12 +23,15 @@ target("SNPlaywright")
     add_rules("commonlibsse-ng.plugin", {
        name = "SNPlaywright",
        author = "Kim Pauev",
-       description = "Playwright PrismaUI bridge -- scene-control panel for SkyrimNet"
+       description = "Playwright Magelight UI bridge -- scene-control panel for SkyrimNet"
     })
 
     add_files("src/**.cpp")
     add_headerfiles("src/**.h")
     add_includedirs("src")
     set_pcxxheader("src/pch.h")
+
+    -- Log calls record their source file name; trim the build folder from it so no local path ends up in the DLL.
+    add_cxflags("/d1trimfile:$(projectdir)", {tools = "cl"})
 
     add_syslinks("winhttp")
