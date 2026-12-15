@@ -4,6 +4,47 @@ All credit goes to levchimik, the original author of Playwright. This file lists
 Edition changes compared with levchimik's Playwright 0.14.0
 (https://github.com/levchimik/sn-playwright).
 
+## 0.14.3
+
+### Scene writer (Scenarios > ✨ Write with AI)
+- The player describes a scene and SkyrimNet's AI writes it in game. The page sends the builder prompt
+  (the text "Copy builder prompt" copies) with the idea and the nearby cast through the new JS listener
+  `pwScenarioWrite`; the DLL passes it to SkyrimNet's C++ API `PublicSendCustomPromptToLLM` (API v8+;
+  the Papyrus twin cuts replies at 750 characters) and answers through `pwScenarioWritten`.
+- SkyrimNet renders `prompts/playwright_scene_writer.prompt` from this edition's external layer: the cast's
+  bios (`render_character_profile`, personality and background), the recent events
+  (`components/event_history_compact`) and the request. The DLL turns the panel's hex UUID text into the
+  64-bit number those functions need.
+- `settings/Playwright.yaml` declares the model slot `playwright_scene_writer` (a row on SkyrimNet's
+  AI > LLMs page; without it SkyrimNet would quietly use the dialogue model), starting at 6000 reply
+  tokens and a 120 s timeout. The layer's manifest is now 1.1.0.
+- Length choice: Short (about 6 beats), Normal (10 to 14), Long (about 25), Very long (about 40). Long and
+  Very long are written in parts of about 8 beats, each part with the beats so far, because many models
+  end a reply at about 1,000 tokens whatever max_tokens says. The complete beats of a cut-off reply are
+  kept and writing carries on from there.
+- The finished scene gets a file name of its own (no overwrites) and opens ready to play. Errors, cut-off
+  replies and unusable replies are explained, and a reply that cannot be read goes to the paste box.
+
+### Old prompt copies warning
+- New `plugin/src/OldPrompts.h`: finds unedited copies of the original 0.14.0 "Full" install's ten prompt
+  overrides in SkyrimNet's player layer (`overlay/`) and in `library/` and `external/` layers (SkyrimNet's
+  base excepted), by fingerprint (FNV-1a 64 of the text with line endings and trailing spaces evened out)
+  or, for `components/event_history`, by its `pw_deaf_start` hook. SkyrimNet 1.4 no longer reads the old
+  loose prompts, but its Import Old Content copies them into the player's own layer, where they replace
+  SkyrimNet's current prompts and can break memories. The panel names them in a red banner.
+- Readme: "Coming from the original Playwright's Full install?" lists the ten prompts to delete.
+
+### Builder prompt
+- The action list is compact: per-item equip actions (`CPP_NESTED_ACTION`) and category headers
+  (`*SUB_CATEGORY`) are left out, descriptions are cut to about 90 characters, parameters are listed
+  without their descriptions, and the list is capped at 80,000 characters. On a large load order the whole
+  prompt went from about 463 KB to about 60 KB. This also applies to "Copy builder prompt".
+
+### Licence
+- `LICENSE` at the repo root and `LICENSE.txt` in the download: the GNU GPL v3.0 text. SNPlaywright.dll is
+  built on CommonLibSSE NG, which requires plugins that link it to be GPL-3.0-or-later. Readme: a licence
+  section.
+
 ## 0.14.2
 
 ### Fixes

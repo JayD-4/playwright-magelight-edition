@@ -1,0 +1,45 @@
+# Playwright - Magelight Edition: SkyrimNet plugin settings (settings/Playwright.yaml).
+#
+# `variants:` declares Playwright's own model slot. SNPlaywright.dll sends the scene writer
+# (Scenarios > Write with AI) to it with PublicSendCustomPromptToLLM(..., "playwright_scene_writer", ...).
+# The slot is its own row on SkyrimNet's AI > LLMs page, where the player picks its model. A row with
+# no saved settings starts from the LLM Overrides below, or from SkyrimNet's base config where they
+# are empty or 0. Without this file the scene writer would silently use the dialogue model.
+
+plugin:
+  name: Playwright
+  version: "0.14.3"
+  description: "Playwright - Magelight Edition: scene control for SkyrimNet. The scene writer (Scenarios > Write with AI) uses the model slot below."
+
+variants:
+  - name: playwright_scene_writer
+    description: "Playwright's scene writer: turns a scene idea typed in the panel (Scenarios > Write with AI) into a whole playable scene, a JSON list of spoken lines, narration and thoughts for the people around you. Long writing that must follow a strict JSON format, so pick a capable model, and allow about 6000 reply tokens (a Very long scene uses about 3000) and a generous timeout."
+
+schema:
+  fields:
+    # Starting values for the playwright_scene_writer row while it has no saved settings.
+    # After that, the row's own settings on the AI > LLMs page win. Empty / 0 = SkyrimNet's base config.
+    - name: "Model Name"
+      path: "llm.model_name"
+      type: "string"
+      description: "Starting model for the scene writer's row on the AI > LLMs page (any OpenRouter model id). Change the row there afterwards. Leave empty to use the same model as dialogue."
+      defaultValue: ""
+      category: "LLM Overrides"
+
+    - name: "Max Tokens"
+      path: "llm.max_tokens"
+      type: "int"
+      description: "Starting max reply tokens for the scene writer. A beat takes about 70 tokens, so a Very long scene (about 40 beats) needs about 3000; with too few, the scene is cut off and cannot be read. Set to 0 to use the base config value."
+      defaultValue: 6000
+      min: 0
+      max: 8192
+      category: "LLM Overrides"
+
+    - name: "Request Timeout (seconds)"
+      path: "llm.timeout"
+      type: "int"
+      description: "Starting request timeout for the scene writer. Writing a whole scene can take a minute on a large model. Set to 0 to use the base config value."
+      defaultValue: 120
+      min: 0
+      max: 300
+      category: "LLM Overrides"

@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MOD = os.path.join(ROOT, 'mod')
 PLUGIN = os.path.join(ROOT, 'plugin')
 DIST = os.path.join(ROOT, 'dist')
-SOURCE_FILES = ['src/main.cpp', 'src/MagelightHost.h', 'src/MagelightUI_API.h', 'src/MagelightUI_API.LICENSE.txt',
+SOURCE_FILES = ['src/main.cpp', 'src/MagelightHost.h', 'src/OldPrompts.h', 'src/MagelightUI_API.h', 'src/MagelightUI_API.LICENSE.txt',
                 'src/pch.h', 'xmake.lua', 'xmake-requires.lock', 'BUILD.md', 'BUILD-MAGELIGHT.md', 'SNPlaywright.ini']
 SKIP = {'meta.ini', 'Thumbs.db', 'desktop.ini', '.DS_Store'}
 
@@ -69,6 +69,8 @@ def check():
     for f in SOURCE_FILES:
         if not os.path.isfile(os.path.join(PLUGIN, f)):
             problems.append('missing source file plugin/' + f)
+    if not os.path.isfile(os.path.join(ROOT, 'LICENSE')):
+        problems.append('missing LICENSE (the GPL-3.0 text) at the repo root')
     return version, len(installs), problems
 
 
@@ -89,9 +91,12 @@ def pack(version):
         for f in SOURCE_FILES:
             z.write(os.path.join(PLUGIN, f), 'source/plugin/' + f)
             n += 1
+        z.write(os.path.join(ROOT, 'LICENSE'), 'LICENSE.txt')   # GPL-3.0 text: the DLL links CommonLibSSE NG
+        n += 1
     with zipfile.ZipFile(out) as z:
         names = z.namelist()
         assert 'fomod/ModuleConfig.xml' in names and 'fomod/info.xml' in names, 'fomod/ missing at the zip root'
+        assert 'LICENSE.txt' in names, 'LICENSE.txt missing at the zip root'
         assert not any('\\' in x for x in names), 'backslash entry names'
         assert z.testzip() is None, 'corrupt entry'
     return out, n

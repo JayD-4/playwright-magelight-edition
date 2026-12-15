@@ -273,6 +273,13 @@
   .dir-banner .dot{width:8px;height:8px;border-radius:50%;background:#1a1a1a;
     box-shadow:0 0 0 0 rgba(26,26,26,0.6);animation:pulse 1.6s infinite;}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(26,26,26,0.5);}70%{box-shadow:0 0 0 6px rgba(26,26,26,0);}100%{box-shadow:0 0 0 0 rgba(26,26,26,0);}}
+  /* 0.14.3: leftover prompt copies from the original Playwright's "Full" install (pwSetOldPrompts). */
+  .dir-banner.old-prompts{display:none;align-items:flex-start;background:rgba(150,52,40,0.95);color:#fff3e8;
+    text-transform:none;letter-spacing:0;font-weight:400;line-height:1.35;}
+  .dir-banner.old-prompts.on{display:flex;}
+  .dir-banner.old-prompts b{font-weight:700;}
+  .dir-banner.old-prompts code{font-size:calc(11px*var(--fs));word-break:break-all;}
+  .dir-banner.old-prompts .ophide{margin-left:auto;padding-left:10px;cursor:pointer;text-decoration:underline;white-space:nowrap;}
   /* Director-on: gold left edge + glow so the whole panel reads "you're out of scene". */
   #panel.director{border-left:4px solid var(--accent);box-shadow:4px 0 24px rgba(201,161,74,0.35);}
   #panel.director .title{color:var(--accent);}
@@ -545,6 +552,7 @@
   </header>
 
   <div id="dirBanner" class="dir-banner"><span class="dot"></span>Director Mode &mdash; you've left the scene</div>
+  <div id="oldPromptsBanner" class="dir-banner old-prompts"></div>
 
   <div id="npcFilterBar"><input id="npcFilter" type="text" placeholder="Filter people&hellip;" spellcheck="false" oninput="render()"><span id="npcFilterClear" title="Clear filter" onclick="clearNpcFilter()">&#10005;</span></div>
   <div id="npcs"><div class="empty">Loading nearby people&hellip;</div></div>
@@ -1157,6 +1165,23 @@
     document.getElementById("dot").classList.toggle("on", (v==="1"||v===1||v===true));
   };
 
+  /* 0.14.3: leftover prompt copies from the original Playwright 0.14.0 "Full" install, found by the DLL
+     (OldPrompts.h): a JSON array of "<layer>/prompts/<path>.prompt" under SKSE/Plugins/SkyrimNet/, "[]" = none.
+     "Hide" lasts until the list changes. */
+  var pwOldPromptsHidden = "";
+  window.pwSetOldPrompts = function(json){
+    var b=document.getElementById("oldPromptsBanner"); if(!b) return;
+    var arr=[]; try{ arr=JSON.parse(json)||[]; }catch(e){ arr=[]; }
+    if(!arr.length || pwOldPromptsHidden===json){ b.classList.remove("on"); b.innerHTML=""; return; }
+    var files=arr.map(function(p){ return "<code>"+esc(String(p))+"</code>"; }).join(", ");
+    b.innerHTML='<span><b>Old Playwright prompt copies found.</b> They are left over from the original Playwright\'s '+
+      '"Full" install, replace SkyrimNet\'s own prompts and can break memories and dialogue: '+files+'. '+
+      'Delete them from SKSE/Plugins/SkyrimNet/ (with MO2, under the overwrite folder). This edition needs none of them.</span>'+
+      '<span class="ophide" title="Hide until the list changes">Hide</span>';
+    b.querySelector(".ophide").onclick=function(){ pwOldPromptsHidden=json; b.classList.remove("on"); };
+    b.classList.add("on");
+  };
+
   var state = { npcs:[], virtual:[], showVirtual:false, speaker:null, speakerName:"You", target:null, targetName:"none", director:false, pause:false, transform:false, whisper:false, continuous:false, telepathy:true, gamemaster:true, npcReactions:true, allActors:false, stale:false };
   try{ state.transform = localStorage.getItem("pwTransform")==="1"; }catch(e){}
 
@@ -1593,6 +1618,17 @@
   var scenWin = null, scenIdx = -1, scenSel = 0, scenEdit = false;  // window; selected scenario; cursor; edit mode
   var scEditOpen = 0;   // editor accordion: index of the expanded beat (-1 = all collapsed)
   var scenImport = false;   // true while the paste-JSON import panel is open
+  /* scene writer: Magelight Edition 0.14.3 */
+  var scWriteIdea = "", scWriting = false, scWriteMsg = "", scWriteState = "", scWriteFocus = false, scPasteDraft = "";
+  // Scene length (0.14.3): replaces the builder prompt's fixed "6–14 beats" guidance. Kept in localStorage.
+  var SC_LENGTHS = {
+    short:    "Make it a short scene of about 6 beats.",
+    normal:   "Make it 10 to 14 beats long.",
+    long:     "Make it a long scene of about 25 beats.",
+    verylong: "Make it a very long scene of about 40 beats, with a clear beginning, middle and end."
+  };
+  var scWriteLen = "normal";
+  try{ var scLenSaved = localStorage.getItem("pwSceneLen"); if(scLenSaved && SC_LENGTHS[scLenSaved]) scWriteLen = scLenSaved; }catch(e){}
   // Sequencer run state. lastStat = most recent speech snapshot from Papyrus (q=queue size,
   // ms=since-audio-ended, tts=player-TTS finished). Timing uses the view's own clock for the
   // post-drain idle gap, so it doesn't depend on the exact ms semantics.
@@ -1806,9 +1842,10 @@
     else { renderScenDetail(body, pwScenarios[scenIdx]); }
   }
   function renderScenList(body){
-    body.innerHTML='<div class="awexecbar scbar2"><button class="awexec scbtn-new">＋ New scene</button><button class="awexec scbtn-import" style="flex:0 0 auto">⎘ Paste JSON</button><button class="awexec scbtn-reload" style="flex:0 0 auto" title="Re-read the scenarios folder">↻ Reload</button></div><div class="awlist"></div>';
+    body.innerHTML='<div class="awexecbar scbar2"><button class="awexec scbtn-new">＋ New scene</button><button class="awexec scbtn-write" style="flex:0 0 auto" title="Have SkyrimNet&#39;s AI write a scene from your idea">✨ Write</button><button class="awexec scbtn-import" style="flex:0 0 auto">⎘ Paste JSON</button><button class="awexec scbtn-reload" style="flex:0 0 auto" title="Re-read the scenarios folder">↻ Reload</button></div><div class="awlist"></div>';
     body.querySelector(".scbtn-new").onclick=function(){ newScen(); };
     body.querySelector(".scbtn-import").onclick=function(){ scenImport=true; renderScen(); };
+    body.querySelector(".scbtn-write").onclick=function(){ scenImport=true; scWriteFocus=true; renderScen(); };
     body.querySelector(".scbtn-reload").onclick=function(){ if(pwScenLoading) return; pwScenLoading=true; renderScen(); window.pwScenariosFetch(); };   // Magelight edition: pick up scenario files added while the game runs
     var L=body.querySelector(".awlist");
     if(!pwScenarios.length){ var em=document.createElement("div"); em.className="awempty"; em.innerHTML='No scenarios yet — create one above,<br>or drop a .json in SKSE/Plugins/SNPlaywright/scenarios/.'; L.appendChild(em); return; }
@@ -1864,16 +1901,40 @@
       return seg;
     }).join("; ");
   }
+  // Compact list (0.14.3): name, type, optional and the allowed options; parameter descriptions are left out
+  // (on a large load order they were most of the prompt).
+  function scParamStrShort(a){
+    var ps=pwActionParams(a).filter(function(p){ return p.mapping!=="speaker" && p.mapping!=="static"; });
+    if(!ps.length) return "none";
+    return ps.map(function(p){
+      var seg=p.name+" ("+(p.type||"value")+(p.optional?", optional":"")+")";
+      if(p.options&&p.options.length) seg+=" [one of: "+p.options.join(", ")+"]";
+      return seg;
+    }).join("; ");
+  }
   function buildScenarioPrompt(){
     if(pwActions===null && !pwActionsLoading){ pwActionsLoading=true; window.pwActionsFetch(); }
     var cast=[]; (state.npcs||[]).forEach(function(np){ var n=(np.name||"").replace(" (you)",""); if(n && cast.indexOf(n)<0) cast.push(n); });
     var castStr = cast.length ? cast.map(function(n){ return "- "+n; }).join("\n") : "- (no NPCs detected nearby right now)";
     var actStr;
     if(!pwActions || !pwActions.length){ actStr="(action list still loading — reopen this panel in a moment and click again)"; }
-    else { actStr = pwActions.filter(function(a){ return a.enabled!==false; })
-        .sort(function(a,b){ return pwActionName(a).localeCompare(pwActionName(b)); })
-        .map(function(a){ var nm=pwActionName(a); var desc=pwResolveDesc(a.description||"").replace(/\s+/g," ").trim();
-          return "- "+nm+(desc?" — "+desc:"")+"\n    params: "+scParamStr(a); }).join("\n"); }
+    else {
+      // Compact list (0.14.3): per-item equip actions (CPP_NESTED_ACTION) and category headers (*SUB_CATEGORY) are
+      // noise for a scene, descriptions are cut to a gist and a very heavy load order is capped, so the prompt stays
+      // around ten thousand tokens instead of 100,000 or more.
+      var scActs = pwActions.filter(function(a){ var c=String(a.category_name||""); return a.enabled!==false && c!=="CPP_NESTED_ACTION" && c.indexOf("SUB_CATEGORY")<0; })
+        .sort(function(a,b){ return pwActionName(a).localeCompare(pwActionName(b)); });
+      var scLines=[], scLen=0, scLeft=0;
+      scActs.forEach(function(a){
+        var nm=pwActionName(a); var desc=pwResolveDesc(a.description||"").replace(/\s+/g," ").trim();
+        if(desc.length>90) desc=desc.slice(0,90).replace(/\s+\S*$/,"")+"…";
+        var ps=scParamStrShort(a);
+        var line="- "+nm+(desc?" — "+desc:"")+(ps!=="none" ? "\n    params: "+ps : "");
+        if(scLen+line.length>80000){ scLeft++; return; }
+        scLen+=line.length+1; scLines.push(line);
+      });
+      actStr = scLines.join("\n") + (scLeft ? "\n("+scLeft+" more actions left out to keep this prompt small)" : "");
+    }
     var L=[];
     L.push("You are the Playwright Dramaturge. Write a short, playable scene for the Playwright Skyrim mod as a single scenario JSON.");
     L.push("");
@@ -1904,14 +1965,163 @@
     L.push("SCENE REQUEST: <describe the premise and which of the cast take part>");
     return L.join("\n");
   }
+  // ---- Write with AI (Magelight Edition 0.14.3) ----------------------------------
+  // The builder prompt (the same text "Copy builder prompt" copies) with the player's idea filled in, plus the
+  // nearby cast so SkyrimNet's template can add their bios and recent events. SNPlaywright.dll sends it to the
+  // playwright_scene_writer model slot and answers through pwScenarioWritten("1\t<reply>" | "0\t<error>").
+  function scWhenActionsReady(cb){
+    if(pwActions!==null){ cb(); return; }
+    if(!pwActionsLoading){ pwActionsLoading=true; window.pwActionsFetch(); }
+    var t0=Date.now();
+    (function wait(){ if(pwActions!==null || Date.now()-t0>6000){ cb(); return; } setTimeout(wait, 250); })();
+  }
+  // Long scenes are written in parts (0.14.3). Many models end a reply at about 1,000 tokens whatever max_tokens
+  // says (Fateless' dialogue models do), well short of a 25- or 40-beat scene. So Long and Very long ask for the scene
+  // a few beats at a time, each part with the beats so far, and a reply that is cut off anyway keeps its complete
+  // beats and carries on from there.
+  var SC_TARGET = { short:6, normal:12, long:25, verylong:40 }, SC_PART = 8, SC_MAX_PARTS = 8;
+  var scJob = null;   // { idea, head, cast, target, perPart, parts, part, name, beats }
+  function scWriteScene(idea){
+    idea=String(idea||"").trim();
+    if(scWriting) return;
+    if(!idea){ scWriteState="err"; scWriteMsg="✕ Describe the scene first."; renderScen(); return; }
+    if(typeof window.pwScenarioWrite!=="function"){ scWriteState="err"; scWriteMsg="✕ Write with AI needs SNPlaywright.dll from 0.14.3 or newer."; renderScen(); return; }
+    scWriting=true; scWriteState=""; scWriteMsg=""; renderScen();
+    scWhenActionsReady(function(){
+      var base=buildScenarioPrompt(), marker="SCENE REQUEST: ", lenLine=(SC_LENGTHS[scWriteLen]||SC_LENGTHS.normal);
+      base = (base.indexOf("6–14 beats is a good length.")>=0) ? base.replace("6–14 beats is a good length.", lenLine) : base.replace(marker, lenLine+"\n\n"+marker);
+      var k=base.lastIndexOf(marker);
+      var cast=[], seen={};
+      (state.npcs||[]).forEach(function(np){
+        var n=(np.name||"").replace(" (you)","");
+        if(!n || seen[n] || cast.length>=10) return;
+        seen[n]=1; cast.push({ name:n, UUID:(np.uuid ? String(np.uuid) : "") });
+      });
+      var target=SC_TARGET[scWriteLen]||12, parts=(target<=14 ? 1 : Math.ceil(target/SC_PART));
+      scJob={ idea:idea, head:(k>=0 ? base.slice(0,k) : base+"\n\n"), cast:cast, target:target,
+              perPart:Math.ceil(target/parts), parts:parts, part:1, name:"", beats:[] };
+      scSendPart();
+    });
+  }
+  function scSendPart(){
+    var j=scJob; if(!j) return;
+    var marker="SCENE REQUEST: ", left=j.target-j.beats.length, n=Math.min(j.perPart, Math.max(left, 1)), req;
+    if(!j.beats.length && j.parts===1){
+      req=j.head+marker+j.idea;
+    } else if(!j.beats.length){
+      req=j.head+marker+j.idea+"\n\nTHIS SCENE IS WRITTEN IN PARTS, about "+j.target+" beats in all. Write the scenario object, with a name for the whole scene (no part number in it), and only the FIRST "+n+" beats now. You will be asked for the rest.";
+    } else {
+      req=j.head+marker+j.idea+"\n\nCONTINUATION: this scene"+(j.name ? " (\""+j.name+"\")" : "")+" is written in parts, about "+j.target+" beats in all. "+
+          "Its first "+j.beats.length+" beats are below. Write only the NEXT "+n+" beats, picking up straight after beat "+j.beats.length+
+          (left<=j.perPart ? ", and bring the scene to a close" : "")+". Reply with ONE ```json code block holding a JSON array of the new beat objects only: "+
+          "not the scenario object, and not the beats already written.\n\nTHE SCENE SO FAR:\n"+JSON.stringify(j.beats);
+    }
+    scWriteMsg=(j.parts>1 || j.part>1) ? ("Writing part "+j.part+" of "+Math.max(j.parts, j.part)+(j.beats.length ? " ("+j.beats.length+" beats so far)" : "")+".") : "";
+    if(scenWin) renderScen();
+    try{ window.pwScenarioWrite(JSON.stringify({ request:req, cast:j.cast, idea:j.idea })); }
+    catch(e){ scWriting=false; scJob=null; scWriteState="err"; scWriteMsg="✕ Could not reach SNPlaywright.dll: "+e.message; if(scenWin) renderScen(); }
+  }
+  // The complete beat objects of a reply that may be cut off: each {...} that closes inside the beats array (a scenario
+  // object) or the top-level array (a continuation) and parses as a known beat. Also the scene name, when there is one.
+  function scSalvage(text){
+    var t=String(text||""), bi=t.indexOf('"beats"'), start=(bi>=0 ? t.indexOf("[", bi) : t.indexOf("[")), name="";
+    var nm=t.match(/"name"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+    if(nm && (bi<0 || nm.index<bi)){ try{ name=JSON.parse('"'+nm[1]+'"'); }catch(e){ name=nm[1]; } }
+    var beats=[]; if(start<0) return { name:name, beats:beats };
+    var depth=0, inStr=false, esc=false, from=-1;
+    for(var i=start+1; i<t.length; i++){
+      var c=t.charAt(i);
+      if(inStr){ if(esc) esc=false; else if(c==="\\") esc=true; else if(c==='"') inStr=false; continue; }
+      if(c==='"'){ inStr=true; }
+      else if(c==="{"){ if(depth===0) from=i; depth++; }
+      else if(c==="}"){ depth--; if(depth===0 && from>=0){ try{ var b=JSON.parse(t.slice(from, i+1)); if(b && b.do && SC_KNOWN_DOS[b.do]) beats.push(b); }catch(e){} from=-1; } }
+      else if(c==="]" && depth===0){ break; }
+    }
+    return { name:name, beats:beats };
+  }
+  function scUniqueFile(name){
+    var base=scSlug(name)||("scene-"+Date.now()), f=base, n=2, used={};
+    (pwScenarios||[]).forEach(function(x){ if(x && x._file) used[x._file]=1; });
+    while(used[f]){ f=base+"-"+(n++); }
+    return f;
+  }
+  function scFinishWrite(note){
+    var j=scJob; scWriting=false; scJob=null;
+    if(!j || !j.beats.length){ if(scenWin) renderScen(); return; }
+    var sc={ name:(j.name || "Untitled scene"), _file:"", beats:j.beats };
+    sc._file=scUniqueFile(sc.name);
+    if(!pwScenarios) pwScenarios=[];
+    pwScenarios.push(sc); scenIdx=pwScenarios.length-1; scenSel=0;
+    saveScen(sc);
+    scWriteIdea=""; scWriteState="ok";
+    scWriteMsg="✓ Written: "+sc.name+" ("+sc.beats.length+" beats"+(j.part>1 ? ", in "+j.part+" parts" : "")+")"+(note ? ". "+note : "");
+    scenImport=false; scenEdit=false;
+    if(scenWin) renderScen();
+  }
+  window.pwScenarioWritten = function(arg){
+    var s=String(arg||""), tab=s.indexOf("\t"), ok=(s.charAt(0)==="1"), text=(tab>=0 ? s.slice(tab+1) : "");
+    var j=scJob;
+    if(!j){ j=scJob={ idea:"", head:"", cast:[], target:0, perPart:0, parts:1, part:1, name:"", beats:[] }; }   // a reply after a page reload
+    if(!ok){
+      if(j.beats.length){ scFinishWrite("The AI stopped answering after that ("+(text||"no reply")+")."); return; }
+      scWriting=false; scJob=null; scWriteState="err"; scWriteMsg="✕ "+(text||"The AI did not answer."); if(scenWin) renderScen(); return;
+    }
+    var cut=!/[}\]]\s*(```)?\s*$/.test(String(text).trim());   // no closing brace or fence: the reply hit the model's length limit
+    var got=null; try{ got=parseScenarioJSON(text); }catch(e){ got=null; }
+    var name="", beats;
+    if(got){ beats=got.beats; name=(got.name && got.name!=="Imported scene") ? got.name : ""; }
+    else { var sv=scSalvage(text); beats=sv.beats; name=sv.name; }
+    if(!beats.length){
+      if(j.beats.length){ scFinishWrite(cut ? "The last part was cut off before its first beat." : ""); return; }
+      scWriting=false; scJob=null; scWriteState="err"; scPasteDraft=text;
+      scWriteMsg = cut
+        ? "✕ The AI's reply was cut off before its first beat. Raise Max tokens for playwright_scene_writer on SkyrimNet's AI › LLMs page, or pick a model with longer replies. The partial reply is in the paste box below."
+        : "✕ The AI's reply is not a usable scene. It is in the paste box below: fix it there, or write again.";
+      if(scenWin) renderScen(); return;
+    }
+    if(name && !j.name) j.name=name.replace(/[\s:,\-\u2013\u2014]*\(?\s*part\s*\d+(\s*of\s*\d+)?\s*\)?\s*$/i, "").trim() || name;   // no "Part 1" in the title
+    j.beats=j.beats.concat(beats);
+    var whole = got && !cut && j.part===1 && j.parts===1;   // one complete reply for a Short or Normal scene
+    if(whole || !j.target || j.beats.length>=j.target-1 || j.part>=SC_MAX_PARTS){
+      scFinishWrite((cut && j.beats.length<j.target-1) ? "The AI's replies kept being cut off, so the scene is shorter than asked." : "");
+      return;
+    }
+    j.part++;
+    scSendPart();
+  };
   function renderScenImport(body){
-    body.innerHTML='<div class="awback"><span class="awbacklink">&#8592; Back</span><span class="awformtitle">Scenario builder &amp; import</span></div><div class="scimport"></div>';
+    body.innerHTML='<div class="awback"><span class="awbacklink">&#8592; Back</span><span class="awformtitle">Write, build or paste a scene</span></div><div class="scimport"></div>';
     body.querySelector(".awbacklink").onclick=function(){ scenImport=false; renderScen(); };
     var root=body.querySelector(".scimport");
     if(pwActions===null && !pwActionsLoading){ pwActionsLoading=true; window.pwActionsFetch(); }   // warm the action registry
 
+    // Write with AI (0.14.3): SkyrimNet's AI writes the whole scene, in game.
+    var wnote=document.createElement("div"); wnote.className="awempty"; wnote.style.textAlign="left"; wnote.style.margin="0 0 6px";
+    wnote.innerHTML='<b>✨ Write with AI</b> — describe the scene and SkyrimNet\'s AI writes it for you, using the people nearby, their bios and what has happened lately. Pick the AI on SkyrimNet\'s <b>AI › LLMs</b> page, row <b>playwright_scene_writer</b>.';
+    root.appendChild(wnote);
+    var wta=document.createElement("textarea"); wta.className="scfield"; wta.rows=4; wta.spellcheck=true; wta.style.fontFamily="inherit"; wta.style.whiteSpace="pre-wrap"; wta.style.overflowX="hidden";   // prose, not JSON
+    wta.placeholder="e.g. Lydia tells Farkas what happened at the Bannered Mare, but keeps one secret to herself. Hulda overhears and chips in.";
+    wta.value=scWriteIdea; wta.addEventListener("input", function(){ scWriteIdea=wta.value; });
+    scWireTyping(wta); root.appendChild(wta);
+    var wbar=document.createElement("div"); wbar.className="awexecbar scbar2"; root.appendChild(wbar);
+    var wlen=document.createElement("select"); wlen.className="scfield"; wlen.title="How long the scene should be";
+    wlen.style.flex="0 0 auto"; wlen.style.width="auto"; wlen.style.marginRight="6px";
+    [["short","Short (~6 beats)"],["normal","Normal (10–14)"],["long","Long (~25)"],["verylong","Very long (~40)"]].forEach(function(o){
+      var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; wlen.appendChild(op);
+    });
+    wlen.value=scWriteLen; wlen.disabled=scWriting;
+    wlen.onchange=function(){ scWriteLen=wlen.value; try{ localStorage.setItem("pwSceneLen", scWriteLen); }catch(e){} };
+    wbar.appendChild(wlen);
+    var wbtn=document.createElement("button"); wbtn.className="awexec"; wbar.appendChild(wbtn);
+    var wmsg=document.createElement("div"); wmsg.style.margin="6px 0 14px"; wmsg.style.fontSize="12px"; root.appendChild(wmsg);
+    wbtn.disabled=scWriting; wbtn.textContent=(scWriting ? "✨ Writing…" : "✨ Write scene");
+    wmsg.style.color=(scWriteState==="err" ? "var(--danger)" : "");
+    wmsg.textContent=(scWriting ? ((scWriteMsg ? scWriteMsg+" " : "SkyrimNet's AI is writing the scene. ")+"This can take a minute, and you can close the panel meanwhile.") : (scWriteMsg||""));
+    wbtn.onclick=function(){ scWriteScene(wta.value); };
+    if(scWriteFocus){ scWriteFocus=false; setTimeout(function(){ try{ wta.focus(); }catch(e){} }, 0); }
+
     var bnote=document.createElement("div"); bnote.className="awempty"; bnote.style.textAlign="left"; bnote.style.margin="0 0 6px";
-    bnote.innerHTML='<b>Step 1</b> — copy a ready-made prompt (scene rules + nearby NPCs + actions) into any LLM. It hands back a scenario JSON.';
+    bnote.innerHTML='<b>Or use any AI you like.</b> Step 1 — copy a ready-made prompt (scene rules + nearby NPCs + actions) into it. It hands back a scenario JSON.';
     root.appendChild(bnote);
     var genbar=document.createElement("div"); genbar.className="awexecbar scbar2"; root.appendChild(genbar);
     var gen=document.createElement("button"); gen.className="awexec"; gen.textContent="📋 Copy builder prompt"; genbar.appendChild(gen);
@@ -1930,6 +2140,7 @@
     root.appendChild(hint);
     var ta=document.createElement("textarea"); ta.className="scfield"; ta.rows=12; ta.spellcheck=false;
     ta.placeholder='{\n  "name": "My scene",\n  "beats": [\n    { "do": "narrate", "speaker": "Nazeem", "target": "Lydia", "text": "…" }\n  ]\n}';
+    if(scPasteDraft){ ta.value=scPasteDraft; scPasteDraft=""; }   // an AI reply that did not parse, ready to fix
     scWireTyping(ta); root.appendChild(ta);
     var msg=document.createElement("div"); msg.style.margin="6px 0"; msg.style.fontSize="12px"; root.appendChild(msg);
     var bar=document.createElement("div"); bar.className="awexecbar scbar2"; root.appendChild(bar);

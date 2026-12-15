@@ -1,4 +1,4 @@
-# Playwright - Magelight Edition (0.14.2)
+# Playwright - Magelight Edition (0.14.3)
 
 ![Playwright](mod/fomod/playwright.jpg)
 
@@ -13,7 +13,7 @@ came up while doing that, and bundles the **Group Director** add-on.
 > said on the SkyrimNet Discord that Playwright may be posted anywhere, renamed, forked and modified, and that
 > his permission isn't required. Thank you, levchimik.
 
-**Download:** `Playwright-Magelight-Edition-0.14.2-FOMOD.zip` from the [latest release](https://github.com/JayD-4/playwright-magelight-edition/releases/latest).
+**Download:** `Playwright-Magelight-Edition-0.14.3-FOMOD.zip` from the [latest release](https://github.com/JayD-4/playwright-magelight-edition/releases/latest).
 Install it with MO2 or Vortex like any FOMOD.
 
 **Problems or questions?** Open an [issue](https://github.com/JayD-4/playwright-magelight-edition/issues) here.
@@ -40,7 +40,21 @@ is the original project's README: https://github.com/levchimik/sn-playwright (a 
 
 The plugin and script names are the same as the original's, so an existing save carries on.
 
-## What's new in 0.14.2
+**Coming from the original Playwright's "Full" install?** That option replaced ten of SkyrimNet's prompts
+with copies of how they looked in August 2026. SkyrimNet 1.4 no longer reads the folder they were in, but
+its **Plugins > Import Old Content** button copies old files into your own SkyrimNet layer, where they
+replace SkyrimNet's current prompts and can break memories and dialogue. If you imported, delete your
+own copies of these prompts, unless you edited them yourself. They are in
+`SKSE/Plugins/SkyrimNet/overlay/prompts/` (with MO2, under the overwrite folder):
+
+- `components/event_history` and `components/context/scene_context`
+- `dialogue_response`, `gamemaster_action_selector` and `player_thoughts`
+- `submodules/system_head/0010_instructions`, `0100_actor_bios` and `0200_scene_context`
+- `target_selectors/dialogue_speaker_selector` and `target_selectors/player_dialogue_target_selector`
+
+This edition needs none of them.
+
+## What's new in 0.14.3
 
 Compared with levchimik's Playwright 0.14.0, the last original release. The full list is in
 [CHANGELOG.md](https://github.com/JayD-4/playwright-magelight-edition/blob/master/CHANGELOG.md).
@@ -73,10 +87,19 @@ Compared with levchimik's Playwright 0.14.0, the last original release. The full
 **Scenes (Scenarios)**
 - Scenarios are ready-made, multi-line scenes you direct from the panel, beat by beat. Each beat now
   waits until the line before it has actually been spoken before the next one starts.
+- **✨ Write with AI** (0.14.3): describe a scene in a sentence or two, such as `Lydia tells Farkas what
+  happened at the Bannered Mare, but keeps one secret to herself`, and SkyrimNet's AI writes the whole
+  scene for you, in game. It knows the people nearby (their SkyrimNet bios) and what has happened lately,
+  and the finished scene is saved and opened, ready to play.
+  - Pick the length: Short (about 6 beats), Normal (10 to 14), Long (about 25) or Very long (about 40).
+    Long scenes are written in parts, so they work even with models that keep their replies short.
+  - Pick the AI on SkyrimNet's **AI > LLMs** page, row `playwright_scene_writer`. It starts on your
+    dialogue model; a capable model writes better scenes.
 - **↻ Reload** in the Scenarios list picks up scenario files you add or change while the game is
-  running. Write or fix a scene (or have an AI write one with **📋 Copy builder prompt**), save it into
+  running. Write or fix a scene (or have any AI write one with **📋 Copy builder prompt**), save it into
   `Data/SKSE/Plugins/SNPlaywright/scenarios/`, press Reload and play it straight away, with no restart.
-  You can also paste a scene straight in with **Paste JSON**.
+  You can also paste a scene straight in with **Paste JSON**. The builder prompt now lists your actions
+  compactly, so it stays small enough to paste even on a large load order (0.14.3).
 - A scene now pauses SkyrimNet's GameMaster agent instead of its master switch. A scene still running
   when the game quit used to leave NPCs silent after the next launch; whatever a scene or Director Mode
   switched off is now switched back on at the next load.
@@ -124,6 +147,9 @@ Compared with levchimik's Playwright 0.14.0, the last original release. The full
     the Group pill on, the group answers afterwards.
 
 **Fixes**
+- **A warning for old prompt copies** (0.14.3). If prompt copies from the original Playwright's "Full"
+  install are active in your SkyrimNet (see "Coming from the original Playwright's Full install?" above),
+  a red banner at the top of the panel names them, so you can delete them.
 - **QuickLoot IE works with the panel closed** (0.14.2). The panel's page now hides while the panel is
   closed, so mods that pause while a menu is open, such as QuickLoot IE, are no longer blocked by it. While
   Director Mode's red light or a log you keep open is on screen, the page stays up and those mods stay
@@ -145,14 +171,19 @@ and Wintersun options add theirs).
 
 ## Credits and licence
 
-- **levchimik**: Playwright. Its build script declares GPL-3.0, and this edition stays under the same
-  licence. Original source: https://github.com/levchimik/sn-playwright
+- **levchimik**: Playwright. Its build script declares GPL-3.0, and he has given this edition his blessing.
+  Original source: https://github.com/levchimik/sn-playwright
 - **Severause**: Magelight UI. Its C++ API header (MIT) is included in the source folder with its licence.
 - **Magelight port, fixes and Group Director:** Claude
 - The SkyrimNet team, and the authors of SeverActions, iActions, SkyrimNet Paired Animations, Bathing in
   Skyrim - Renewed and its SkyrimNet plugins, Hours Well Spent, Wintersun and Wintersun SkyrimNet
   Integration, whose actions the optional buttons call. The Emote list follows Idle Animations WheelMenu
   SE (its music plays with the instrument emotes when it is installed; it is not required).
+
+**Licence.** SNPlaywright.dll is built on CommonLibSSE NG, which requires every plugin that links it to be
+licensed under the GNU GPL v3.0 or later. So the DLL and its C++ source (`source/plugin` in the zip,
+`plugin/` on GitHub) are GPL-3.0-or-later, and the full licence text is in `LICENSE.txt`. The Magelight UI
+header in the source folder is MIT, as its own licence file says.
 
 ## Repository layout
 

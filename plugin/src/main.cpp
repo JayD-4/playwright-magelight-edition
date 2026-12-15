@@ -1,4 +1,5 @@
 #include "MagelightHost.h"   // Magelight port: Magelight UI replaces PrismaUI
+#include "OldPrompts.h"      // 0.14.3: leftover prompt copies from the original's "Full" install
 
 #include <winhttp.h>
 
@@ -1646,6 +1647,46 @@ namespace
         });
     }
 
+    // Leftover prompt copies from the original Playwright 0.14.0 "Full" install (OldPrompts.h). The scan runs off the
+    // game thread; the list goes to the page (pwSetOldPrompts, a JSON array, "[]" = none) only when it changed.
+    // DOM ready clears g_oldPromptsLast so a reloaded page always gets it. Game thread owns g_oldPromptsLast.
+    std::string       g_oldPromptsLast;
+    std::atomic<bool> g_oldPromptsScanning{ false };
+
+    void CheckOldPromptsAsync()
+    {
+        if (g_oldPromptsScanning.exchange(true)) {
+            return;
+        }
+        std::thread([]() {
+            std::vector<std::string> hits;
+            try {
+                hits = PWOldPrompts::Find("Data\\SKSE\\Plugins\\SkyrimNet");
+            } catch (...) {
+                hits.clear();
+            }
+            std::string json = "[", list;
+            for (std::size_t i = 0; i < hits.size(); ++i) {
+                json += (i ? ",\"" : "\"") + JsonEsc(hits[i].c_str()) + "\"";
+                list += (i ? ", " : "") + hits[i];
+            }
+            json += "]";
+            SKSE::GetTaskInterface()->AddTask([json, list]() {
+                g_oldPromptsScanning.store(false);
+                if (json == g_oldPromptsLast) {
+                    return;
+                }
+                g_oldPromptsLast = json;
+                if (!list.empty()) {
+                    logger::warn("Old Playwright 0.14.0 prompt copies in SkyrimNet (they replace SkyrimNet's own prompts): {}", list);
+                }
+                if (g_prisma && g_viewReady.load() && g_prisma->IsValid(g_view)) {
+                    g_prisma->InteropCall(g_view, "pwSetOldPrompts", json.c_str());
+                }
+            });
+        }).detach();
+    }
+
     // Keep the view shown only while it is needed: the panel is open, or the collapsed page still draws
     // something (the Director Mode dot, a kept-open log). A shown, input-taking Magelight view keeps the
     // engine menu 'MagelightOverlay' open, which QuickLoot IE and similar mods treat as a blocking menu.
@@ -1688,6 +1729,7 @@ namespace
             g_prisma->InteropCall(g_view, "pwSetOpen", "1");  // expand panel
             PushData();
             FetchConfigAsync();  // re-sync radius/whisper (may have changed via SkyrimNet's own hotkey)
+            CheckOldPromptsAsync();  // a player may have deleted (or imported) old prompt copies meanwhile
         }
     }
 
@@ -2352,6 +2394,102 @@ namespace
 
     void OnJsTemplateFetch(const char* a_arg) { if (a_arg && *a_arg) FetchTemplateAsync(a_arg); }
 
+    // ---- Scene writer (Scenarios > Write with AI, Magelight Edition 0.14.3) ----
+    // SkyrimNet's C++ API, resolved from SkyrimNet.dll's exports (its MIT PublicAPI.h declares this signature).
+    // The Papyrus twin, SkyrimNetApi.SendCustomPromptToLLM, cuts replies at 750 characters; this one returns the
+    // whole reply. SkyrimNet renders prompts/playwright_scene_writer.prompt (our external layer) and sends it to the
+    // "playwright_scene_writer" model slot, which settings/Playwright.yaml declares (a row on AI > LLMs).
+    using SnSendCustomPromptFn = bool (*)(const char* promptName, const char* variant, const char* contextJson,
+                                          std::function<void(const char* response, int success)> callback);
+    SnSendCustomPromptFn g_snSendPrompt = nullptr;
+    std::atomic<bool>    g_sceneWriting{ false };   // one scene at a time
+
+    SnSendCustomPromptFn ResolveSendCustomPrompt()
+    {
+        if (!g_snSendPrompt) {
+            if (HMODULE h = GetModuleHandleA("SkyrimNet")) {
+                const auto getVersion = reinterpret_cast<int (*)()>(GetProcAddress(h, "PublicGetVersion"));
+                if (getVersion && getVersion() >= 8) {   // v8 = send custom prompt to LLM
+                    g_snSendPrompt = reinterpret_cast<SnSendCustomPromptFn>(GetProcAddress(h, "PublicSendCustomPromptToLLM"));
+                }
+            }
+        }
+        return g_snSendPrompt;
+    }
+
+    // The panel holds SkyrimNet UUIDs as hex text ("4FC75CFF17313F21"), but SkyrimNet's template functions
+    // (render_character_profile) want the number, a 64-bit value JavaScript cannot hold exactly. Rewrite every
+    // "UUID":"<1-16 hex digits>" in the context to "UUID":<decimal>; anything else is left as it is.
+    std::string UuidsToNumbers(const std::string& a_json)
+    {
+        static const std::string key = "\"UUID\":\"";
+        std::string out;
+        out.reserve(a_json.size());
+        std::size_t pos = 0;
+        for (;;) {
+            const auto k = a_json.find(key, pos);
+            if (k == std::string::npos) {
+                out.append(a_json, pos, std::string::npos);
+                break;
+            }
+            const auto start = k + key.size();
+            const auto end = a_json.find('"', start);
+            const std::string hex = end == std::string::npos ? std::string{} : a_json.substr(start, end - start);
+            if (hex.empty() || hex.size() > 16 || hex.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos) {
+                out.append(a_json, pos, start - pos);   // not a hex UUID: keep it as text
+                pos = start;
+                continue;
+            }
+            out.append(a_json, pos, k - pos);
+            out += "\"UUID\":" + std::to_string(std::stoull(hex, nullptr, 16));
+            pos = end + 1;
+        }
+        return out;
+    }
+
+    // Page -> DLL: the template context as a JSON object ({"request": <builder prompt + idea>, "cast": [{name, UUID}]}).
+    // DLL -> page: pwScenarioWritten("1\t<reply>") or ("0\t<error>"). SkyrimNet calls back on its thread pool;
+    // PushInterop hands the reply to the game thread. Only sizes are logged, never the scene text.
+    void OnJsScenarioWrite(const char* a_arg)
+    {
+        const std::string ctx = UuidsToNumbers(a_arg ? a_arg : "");
+        const auto fail = [](const std::string& a_msg) { PushInterop("pwScenarioWritten", "0\t" + a_msg); };
+        if (ctx.empty() || ctx.front() != '{') {
+            fail("Nothing to send.");
+            return;
+        }
+        const auto send = ResolveSendCustomPrompt();
+        if (!send) {
+            fail("SkyrimNet's prompt API was not found. The scene writer needs SkyrimNet 1.4 or newer.");
+            return;
+        }
+        if (g_sceneWriting.exchange(true)) {
+            fail("The scene writer is still busy with the last scene. Try again when it is done.");
+            return;
+        }
+        logger::info("Scene writer: sending {} bytes of context to playwright_scene_writer", ctx.size());
+        bool queued = false;
+        try {
+            queued = send("playwright_scene_writer", "playwright_scene_writer", ctx.c_str(),
+                          [](const char* a_response, int a_success) {
+                              const std::string text = a_response ? a_response : "";
+                              g_sceneWriting.store(false);
+                              if (a_success == 1) {
+                                  logger::info("Scene writer: reply received ({} chars)", text.size());
+                              } else {
+                                  logger::warn("Scene writer: SkyrimNet reported an error: {}", text.substr(0, 400));
+                              }
+                              PushInterop("pwScenarioWritten", std::string(a_success == 1 ? "1" : "0") + "\t" + text);
+                          });
+        } catch (...) {
+            queued = false;
+        }
+        if (!queued) {
+            g_sceneWriting.store(false);
+            fail("SkyrimNet did not accept the request. Check that its AI is set up and connected.");
+        }
+    }
+
     // Scenario launcher: read the scenarios/ folder off disk and push the array to the view.
     void OnJsScenariosFetch(const char*) { PushInterop("pwSetScenarios", ReadScenarioFiles()); }
 
@@ -2506,6 +2644,8 @@ namespace
             // The page reports "pwhud" while it loads, before g_viewReady is set, so that first report's
             // sync was skipped: apply it now (hides the collapsed view at the main menu / after a reload).
             SyncViewVisibility();
+            g_oldPromptsLast.clear();   // a (re)loaded page has no list yet: always send the next scan's result
+            CheckOldPromptsAsync();
         });
         if (!g_view) {
             logger::error("Magelight refused the Playwright view ({}): is Data\\Magelight\\Playwright\\views\\panel\\index.html installed?",
@@ -2528,6 +2668,7 @@ namespace
         g_prisma->RegisterJSListener(g_view, "pwScenarioSave", OnJsScenarioSave);
         g_prisma->RegisterJSListener(g_view, "pwScenarioDelete", OnJsScenarioDelete);
         g_prisma->RegisterJSListener(g_view, "pwClipboard", OnJsClipboard);
+        g_prisma->RegisterJSListener(g_view, "pwScenarioWrite", OnJsScenarioWrite);   // 0.14.3 scene writer
         // Playwright's panel never closes on Escape (Escape leaves the text box): keep Escape in the page.
         g_host.SetEscapeCapture(g_view, true);
         // Clicks only where the page has an element (panel, dot, windows); everywhere else they reach the
@@ -2541,7 +2682,7 @@ namespace
         if (g_host.ListInLauncher(g_view, "Playwright", &OnLauncherOpen)) {
             logger::info("Playwright listed in Magelight's mod list");
         }
-        logger::info("Playwright view created ({}); {} JS listeners registered.", g_view, 14);
+        logger::info("Playwright view created ({}); {} JS listeners registered.", g_view, 15);
 
         // The panel is opened solely by the MCM-bound key: PW_Controller fires
         // PW_PrismaToggle, we catch it here.
