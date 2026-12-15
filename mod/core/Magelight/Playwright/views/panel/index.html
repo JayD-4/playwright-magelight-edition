@@ -3500,6 +3500,30 @@
   }, true);
   // Initial data arrives when the panel is opened (C++ pushes on toggle), so no
   // JS->C++ "ready" ping is needed here.
+
+/* pwhud: Magelight carrier-menu fix */
+// Tell the DLL whether the collapsed panel still draws anything (the Director Mode dot, a kept-open
+// log). When it doesn't, the DLL hides the view: a shown Magelight view that takes input keeps the
+// engine menu 'MagelightOverlay' open, and QuickLoot IE (and similar mods) treat that as a blocking menu.
+;(function(){   // leading ; : never read as a call on the statement before
+  var last = null;
+  function needs(){
+    var b = document.body, d = document.getElementById("dot");
+    return !!((d && d.classList.contains("on")) ||
+              (b.classList.contains("ingame") && b.classList.contains("logpersist") && b.classList.contains("logopen")));
+  }
+  function report(){
+    var n = needs();
+    if(n === last) return;
+    try{ window.pwCommand("pwhud|" + (n ? 1 : 0)); last = n; }
+    catch(e){ last = null; setTimeout(report, 1000); }
+  }
+  var mo = new MutationObserver(report);
+  mo.observe(document.body, {attributes:true, attributeFilter:["class"]});
+  var d = document.getElementById("dot");
+  if(d) mo.observe(d, {attributes:true, attributeFilter:["class"]});
+  report();
+})();
 </script>
 </body>
 </html>

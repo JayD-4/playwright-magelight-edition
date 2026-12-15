@@ -72,7 +72,8 @@ namespace PWHost
             return e ? e : "";
         }
 
-        // A fullscreen, always-shown panel-layer view (the collapsed panel is a corner dot).
+        // A fullscreen panel-layer view. Shown while the panel is open, or while the collapsed page still
+        // draws something (the Director Mode dot, a kept-open log); hidden otherwise (see Show).
         View CreateView(const char* a_absHtmlPath, ReadyCb a_onReady)
         {
             if (!m_api) {
@@ -99,6 +100,17 @@ namespace PWHost
         }
 
         bool IsValid(View a_view) const { return m_api && a_view && m_api->IsViewValid(a_view); }
+
+        // Show or hide the view. While any view that takes input is shown, Magelight keeps its carrier
+        // menu 'MagelightOverlay' open, and mods that pause on unknown menus (QuickLoot IE: "LootMenu
+        // disabled because a blocking menu is open") stop working. So the panel is hidden while it is
+        // collapsed with nothing to draw. A hidden, loaded page keeps running and still takes calls.
+        void Show(View a_view, bool a_show) const
+        {
+            if (m_api && a_view) {
+                m_api->ShowView(a_view, a_show);
+            }
+        }
 
         void InteropCall(View a_view, const char* a_fn, const char* a_arg) const
         {

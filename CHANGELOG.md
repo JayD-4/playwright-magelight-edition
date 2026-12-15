@@ -4,6 +4,23 @@ All credit goes to levchimik, the original author of Playwright. This file lists
 Edition changes compared with levchimik's Playwright 0.14.0
 (https://github.com/levchimik/sn-playwright).
 
+## 0.14.2
+
+### Fixes
+- QuickLoot IE works again while the panel is closed. Magelight keeps its engine menu `MagelightOverlay`
+  open while any page that takes input is shown, and the panel's page used to stay shown all the time (a
+  closed panel only hid its contents). QuickLoot IE, like other mods that pause while a menu is open,
+  treated that menu as blocking, so its loot window never appeared.
+- The DLL now hides the page whenever the panel is closed and nothing on it needs drawing, and shows it
+  again on open (`MagelightHost.h` `Show`, `main.cpp` `SyncViewVisibility`). The page tells the DLL when
+  something must stay on screen while closed: Director Mode's red light, or a log kept open
+  (`pwCommand("pwhud|1")`, `"pwhud|0"`; handled in the DLL, never sent to Papyrus). While either is
+  showing, the page stays up and such mods stay paused.
+
+### Other
+- The readme notes levchimik's blessing for this edition, given on the SkyrimNet Discord on
+  15 December 2026.
+
 ## 0.14.1
 
 ### Magelight UI instead of Prisma UI

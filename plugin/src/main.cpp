@@ -55,6 +55,8 @@ namespace
     int               g_maxCast = 50;        // [Behavior] MaxCast: max rows in the cast list (nearest first)
     std::atomic<bool> g_typing{false};       // transient: the panel's text box currently has focus
     std::atomic<bool> g_panelOpen{false};    // panel expanded + focused (vs collapsed to the corner dot)
+    std::atomic<bool> g_pageHud{true};       // the collapsed page still draws something (page reports "pwhud|0/1")
+    bool              g_viewShown = true;    // what we last told Magelight (the view starts shown); game thread
     std::atomic<bool> g_inGame{false};       // a save is loaded / player is in the world (false at the main menu).
                                              // Gates the persistent conversation log so it doesn't float on the title screen.
     std::atomic<bool> g_lookMode{false};     // RMB held: panel temporarily unfocused so you can look + move
@@ -1644,6 +1646,23 @@ namespace
         });
     }
 
+    // Keep the view shown only while it is needed: the panel is open, or the collapsed page still draws
+    // something (the Director Mode dot, a kept-open log). A shown, input-taking Magelight view keeps the
+    // engine menu 'MagelightOverlay' open, which QuickLoot IE and similar mods treat as a blocking menu.
+    // Game thread.
+    void SyncViewVisibility()
+    {
+        if (!g_prisma || !g_viewReady.load() || !g_prisma->IsValid(g_view)) {
+            return;
+        }
+        const bool want = g_panelOpen.load() || g_pageHud.load();
+        if (want != g_viewShown) {
+            g_viewShown = want;
+            g_host.Show(g_view, want);
+            logger::info("Playwright view {}", want ? "shown" : "hidden (collapsed, nothing to draw)");
+        }
+    }
+
     void ToggleMenu()
     {
         if (!g_prisma || !g_viewReady.load() || !g_prisma->IsValid(g_view)) {
@@ -1660,8 +1679,10 @@ namespace
             g_appliedPause = false;
             GuardedUnfocus();
             g_prisma->InteropCall(g_view, "pwSetOpen", "0");  // collapse to dot
+            SyncViewVisibility();
         } else {
             g_panelOpen.store(true);  // panel now owns keyboard (input hook filters non-typing keys)
+            SyncViewVisibility();     // show before taking UI mode
             g_appliedPause = EffectivePause();
             GuardedFocus(g_appliedPause);
             g_prisma->InteropCall(g_view, "pwSetOpen", "1");  // expand panel
@@ -1685,6 +1706,7 @@ namespace
         if (g_prisma && g_viewReady.load() && g_prisma->IsValid(g_view)) {
             g_prisma->InteropCall(g_view, "pwSetOpen", "0");  // collapse to dot
         }
+        SyncViewVisibility();
         ResyncRunState();
         logger::info("Panel closed by Magelight (UI mode left the view)");
     }
@@ -2214,6 +2236,11 @@ namespace
         // natives, gated on menu state) -- fire them with focus briefly released. gamemaster /
         // npcreact / continarrate are the same class as whisper/interrupt/continuous.
         const std::string action = s.substr(0, s.find('|'));
+        if (action == "pwhud") {   // page: does the collapsed panel still draw anything? (never sent to Papyrus)
+            g_pageHud.store(s == "pwhud|1");
+            SKSE::GetTaskInterface()->AddTask([]() { SyncViewVisibility(); });
+            return;
+        }
         if (action == "whisper" || action == "interrupt" || action == "continuous" ||
             action == "gamemaster" || action == "npcreact" || action == "continarrate") {
             FireUnfocused(s);
@@ -2236,6 +2263,7 @@ namespace
                 g_appliedPause = false;
                 GuardedUnfocus();
                 g_prisma->InteropCall(g_view, "pwSetOpen", "0");  // collapse to dot
+                SyncViewVisibility();
             }
         });
     }
@@ -2450,8 +2478,9 @@ namespace
             // DOM ready: the first load, or a reload (Magelight's low-memory guard, a ReloadView).
             // Re-seed the page from the DLL's state either way.
             logger::info("Playwright view DOM ready ({})", a_view);
-            // The view stays SHOWN at all times so its corner dot widget is always
-            // visible; "closed" just collapses to the dot. It is never Hidden.
+            // The view is shown while the panel is open or the collapsed page still draws
+            // something; the page reports the latter ("pwhud|0/1") and SyncViewVisibility hides it
+            // otherwise, so Magelight's carrier menu doesn't stay open for QuickLoot to trip on.
             g_viewReady.store(true);
             g_prisma->InteropCall(a_view, "pwSetOpen", g_panelOpen.load() ? "1" : "0");
             g_prisma->InteropCall(a_view, "pwSetDirector", IsDirectorOn() ? "1" : "0");
@@ -2474,6 +2503,9 @@ namespace
             if (g_panelOpen.load()) {
                 PushData();
             }
+            // The page reports "pwhud" while it loads, before g_viewReady is set, so that first report's
+            // sync was skipped: apply it now (hides the collapsed view at the main menu / after a reload).
+            SyncViewVisibility();
         });
         if (!g_view) {
             logger::error("Magelight refused the Playwright view ({}): is Data\\Magelight\\Playwright\\views\\panel\\index.html installed?",

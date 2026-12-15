@@ -1,4 +1,4 @@
-# Playwright - Magelight Edition (0.14.1)
+# Playwright - Magelight Edition (0.14.2)
 
 ![Playwright](mod/fomod/playwright.jpg)
 
@@ -9,11 +9,11 @@ in a scene, narrate it, and put words, thoughts and sleep into your cast from an
 Its last release (0.14.0) runs on Prisma UI. This edition moves the panel to **Magelight UI**, fixes what
 came up while doing that, and bundles the **Group Director** add-on.
 
-> **Unofficial port.** This is not a release by levchimik. He was asked for permission on 12 December 2026
-> ([levchimik/sn-playwright#1](https://github.com/levchimik/sn-playwright/issues/1)). If he objects or asks for
-> changes, this edition will be changed or taken down.
+> **Unofficial port, with the author's blessing.** This is not a release by levchimik. On 15 December 2026 he
+> said on the SkyrimNet Discord that Playwright may be posted anywhere, renamed, forked and modified, and that
+> his permission isn't required. Thank you, levchimik.
 
-**Download:** `Playwright-Magelight-Edition-0.14.1-FOMOD.zip` from the [latest release](https://github.com/JayD-4/playwright-magelight-edition/releases/latest).
+**Download:** `Playwright-Magelight-Edition-0.14.2-FOMOD.zip` from the [latest release](https://github.com/JayD-4/playwright-magelight-edition/releases/latest).
 Install it with MO2 or Vortex like any FOMOD.
 
 **Problems or questions?** Open an [issue](https://github.com/JayD-4/playwright-magelight-edition/issues) here.
@@ -40,7 +40,7 @@ is the original project's README: https://github.com/levchimik/sn-playwright (a 
 
 The plugin and script names are the same as the original's, so an existing save carries on.
 
-## What's new in 0.14.1
+## What's new in 0.14.2
 
 Compared with levchimik's Playwright 0.14.0, the last original release. The full list is in
 [CHANGELOG.md](https://github.com/JayD-4/playwright-magelight-edition/blob/master/CHANGELOG.md).
@@ -124,6 +124,10 @@ Compared with levchimik's Playwright 0.14.0, the last original release. The full
     the Group pill on, the group answers afterwards.
 
 **Fixes**
+- **QuickLoot IE works with the panel closed** (0.14.2). The panel's page now hides while the panel is
+  closed, so mods that pause while a menu is open, such as QuickLoot IE, are no longer blocked by it. While
+  Director Mode's red light or a log you keep open is on screen, the page stays up and those mods stay
+  paused.
 - The Sleep and Sleep-talk action descriptions no longer show garbled characters in SkyrimNet.
 - The MCM's Require modifier option takes effect straight away.
 
