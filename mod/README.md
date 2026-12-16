@@ -1,4 +1,4 @@
-# Playwright - Magelight Edition (0.14.4)
+# Playwright - Magelight Edition (0.14.5)
 
 ![Playwright](fomod/playwright.jpg)
 
@@ -50,7 +50,7 @@ own copies of these prompts, unless you edited them yourself. They are in
 
 This edition needs none of them.
 
-## What's new in 0.14.4
+## What's new in 0.14.5
 
 Compared with levchimik's Playwright 0.14.0, the last original release. The full list is in
 [CHANGELOG.md](https://github.com/JayD-4/playwright-magelight-edition/blob/master/CHANGELOG.md).
@@ -80,7 +80,9 @@ Compared with levchimik's Playwright 0.14.0, the last original release. The full
   character yourself. On: they say your line first and may add a sentence or two of their own. It works
   for Say with Transform off, Scenario lines included, and the panel remembers your choice.
 - Text in **[square brackets]** is a stage direction: the character acts it out and never reads it
-  aloud. `[whispering, leaning in] Not here.` makes them whisper "Not here." A line that is only a
+  aloud. `[whispering, leaning in] Not here.` makes them whisper "Not here." With a voice that takes
+  tone tags (Inworld or ElevenLabs voices using audio tags), the direction reaches the voice itself
+  (0.14.5): `[shouts angrily] Get out!` is spoken angrily instead of flat. A line that is only a
   direction, such as `[tells Farkas the plan]`, has them say it in their own words.
 - A small SkyrimNet add-on (prompt) tells every character how to treat these director's lines: only the
   named character delivers the line, word for word and only once, and everyone else reacts to it.

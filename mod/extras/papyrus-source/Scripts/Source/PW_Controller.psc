@@ -654,7 +654,8 @@ String Function SayNarration(Actor talker, Actor listener, String line, String m
 EndFunction
 
 ; Magelight edition: the words outside [square brackets] are spoken exactly, the bracketed part is acted
-; out (manner, mood, what the speaker does) and never read aloud.
+; out (manner, mood, what the speaker does) and never read aloud. 0.14.5: the tone goes into the line's opening
+; voice tag (Inworld/ElevenLabs audio tags) - before, 'never repeat it' made the LLM drop the tag and the voice went flat.
 String Function DirectionNarration(String speaker, String target, String text)
     {Text holding [square brackets] is a stage direction from the player, not words to read aloud.}
     String who = speaker + " says"
@@ -669,7 +670,7 @@ String Function DirectionNarration(String speaker, String target, String text)
     If !NpcSayExtras   ; the panel's Ad-lib pill off (the default): the spoken words and nothing more
         onlyText = " When there are words outside the brackets, " + speaker + " says those words and nothing more: no lead-in, no follow-on and no extra sentences."
     EndIf
-    Return who + ", verbatim: \"" + text + "\". This is " + speaker + "'s own line: " + speaker + " is the one saying it" + toWhom + ". Nobody said it to " + speaker + ", and " + speaker + " does not answer it. Any words outside the [square brackets] are " + speaker + "'s own words, spoken by " + speaker + " exactly as written, as " + speaker + "'s own question or statement" + toWhom + "." + onlyText + answer + " Anything inside the brackets describes how " + speaker + " says it, what " + speaker + " does or feels, and the mood and tone of the moment, not words to speak: act it out in character and never read the bracketed text aloud or repeat it. If there are no words outside the brackets, say " + speaker + "'s own fitting words for that direction."
+    Return who + ", verbatim: \"" + text + "\". This is " + speaker + "'s own line: " + speaker + " is the one saying it" + toWhom + ". Nobody said it to " + speaker + ", and " + speaker + " does not answer it. Any words outside the [square brackets] are " + speaker + "'s own words, spoken by " + speaker + " exactly as written, as " + speaker + "'s own question or statement" + toWhom + "." + onlyText + answer + " Anything inside the brackets is a stage direction: how " + speaker + " says it, what " + speaker + " does or feels, and the mood and tone of the moment. It is not dialogue, so never speak the bracketed words, but do perform them: carry that tone in " + speaker + "'s voice, and if lines are written with [voice tags], open " + speaker + "'s line with a voice tag that carries this direction (for example [shouts angrily]), just as any other line is tagged. Act out anything " + speaker + " does in character. If there are no words outside the brackets, say " + speaker + "'s own fitting words for that direction."
 EndFunction
 
 ; Magelight edition: a plain verbatim line (no brackets) is the speaker's own line, said exactly, and never

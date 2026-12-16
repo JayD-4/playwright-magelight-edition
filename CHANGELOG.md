@@ -4,6 +4,21 @@ All credit goes to levchimik, the original author of Playwright. This file lists
 Edition changes compared with levchimik's Playwright 0.14.0
 (https://github.com/levchimik/sn-playwright).
 
+## 0.14.5
+
+### Stage directions reach the voice
+- A Say line with [square brackets] told the speaker to "never read the bracketed text aloud or repeat it". With
+  a voice that takes tone tags (Inworld or ElevenLabs voices using audio tags), the AI took that to mean no tag
+  either and left out the voice tag it opens every other line with, so `[he says angrily] I said, do it now!`
+  was spoken flat.
+- `PW_Controller.DirectionNarration` now says the bracketed part is a stage direction that is never spoken but
+  is performed: the tone goes into the speaker's voice, and when lines carry [voice tags] the line opens with
+  one that carries the direction (for example [shouts angrily]). Words outside the brackets are still said
+  exactly, and with Ad-lib off nothing is added. Tested in game: `[in the happiest voice possible] Hello, nice
+  to see you` reached the voice as exactly that, tag included.
+- Only `PW_Controller.pex` and its source change. The DLL, the panel page and the SkyrimNet prompts are the
+  same as in 0.14.4. The layer's `settings/Playwright.yaml` carries the new version, so its manifest is now 1.1.2.
+
 ## 0.14.4
 
 ### Ad-lib (exact Say lines by default)

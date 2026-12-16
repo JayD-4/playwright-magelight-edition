@@ -8,7 +8,7 @@
 
 plugin:
   name: Playwright
-  version: "0.14.4"
+  version: "0.14.5"
   description: "Playwright - Magelight Edition: scene control for SkyrimNet. The scene writer (Scenarios > Write with AI) uses the model slot below."
 
 variants:
