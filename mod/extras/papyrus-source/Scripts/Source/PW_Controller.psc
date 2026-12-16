@@ -14,6 +14,7 @@ Bool Property RequireModifier = true Auto  ; if true, the panel key only fires w
 
 ; --- Options. ---
 Bool Property NpcSayVerbatim = true Auto ; NPC Say w/ Transform OFF: false = literal (dialogue text/memory, not voiced), true = verbatim (voiced via narration). Default: verbatim.
+Bool Property NpcSayExtras = false Auto ; Magelight edition: the panel's Ad-lib pill (sent as "adlib|0/1"). Verbatim NPC Say: false = the exact line and nothing more (default); true = the line first, then a line or two of the NPC's own.
 
 ; --- Sleep-talk murmuring (ambient dream-speech channel; does NOT route through the
 ;     speaker selector, so no one is ever pulled into a conversation with the sleeper). ---
@@ -664,11 +665,16 @@ String Function DirectionNarration(String speaker, String target, String text)
         toWhom = " to " + target
         answer = " Leave any answer to " + target + "."
     EndIf
-    Return who + ", verbatim: \"" + text + "\". This is " + speaker + "'s own line: " + speaker + " is the one saying it" + toWhom + ". Nobody said it to " + speaker + ", and " + speaker + " does not answer it. Any words outside the [square brackets] are " + speaker + "'s own words, spoken by " + speaker + " exactly as written, as " + speaker + "'s own question or statement" + toWhom + "." + answer + " Anything inside the brackets describes how " + speaker + " says it, what " + speaker + " does or feels, and the mood and tone of the moment, not words to speak: act it out in character and never read the bracketed text aloud or repeat it. If there are no words outside the brackets, say " + speaker + "'s own fitting words for that direction."
+    String onlyText = ""
+    If !NpcSayExtras   ; the panel's Ad-lib pill off (the default): the spoken words and nothing more
+        onlyText = " When there are words outside the brackets, " + speaker + " says those words and nothing more: no lead-in, no follow-on and no extra sentences."
+    EndIf
+    Return who + ", verbatim: \"" + text + "\". This is " + speaker + "'s own line: " + speaker + " is the one saying it" + toWhom + ". Nobody said it to " + speaker + ", and " + speaker + " does not answer it. Any words outside the [square brackets] are " + speaker + "'s own words, spoken by " + speaker + " exactly as written, as " + speaker + "'s own question or statement" + toWhom + "." + onlyText + answer + " Anything inside the brackets describes how " + speaker + " says it, what " + speaker + " does or feels, and the mood and tone of the moment, not words to speak: act it out in character and never read the bracketed text aloud or repeat it. If there are no words outside the brackets, say " + speaker + "'s own fitting words for that direction."
 EndFunction
 
-; Magelight edition: a plain verbatim line (no brackets) is the speaker's own line, said first and exactly.
-; They may carry on their own thought afterwards, but never answer the line as if someone else had said it.
+; Magelight edition: a plain verbatim line (no brackets) is the speaker's own line, said exactly, and never
+; answered as if someone else had said it. NpcSayExtras (the panel's Ad-lib pill, off by default):
+; off = the line and nothing more; on = the line first, then the speaker may carry on their own thought.
 String Function PlainNarration(String speaker, String target, String text)
     String who = speaker + " says"
     String toWhom = ""
@@ -678,7 +684,13 @@ String Function PlainNarration(String speaker, String target, String text)
         toWhom = " to " + target
         answer = " Leave any answer to " + target + "."
     EndIf
-    Return who + ", verbatim: \"" + text + "\". These are " + speaker + "'s own words: " + speaker + " says them first, exactly as written, as " + speaker + "'s own statement or question" + toWhom + ". Nobody said them to " + speaker + ", and " + speaker + " does not react to them as if someone else had. " + speaker + " may add a line or two afterwards that carries on " + speaker + "'s own thought, in character." + answer
+    String firstWord = ""
+    String moreText = " " + speaker + " says nothing more: no lead-in, no follow-on and no extra sentences."
+    If NpcSayExtras
+        firstWord = " first"
+        moreText = " " + speaker + " may add a line or two afterwards that carries on " + speaker + "'s own thought, in character."
+    EndIf
+    Return who + ", verbatim: \"" + text + "\". These are " + speaker + "'s own words: " + speaker + " says them" + firstWord + ", exactly as written, as " + speaker + "'s own statement or question" + toWhom + ". Nobody said them to " + speaker + ", and " + speaker + " does not react to them as if someone else had." + moreText + answer
 EndFunction
 
 ; ------------------------------------------------------------------ JSON helper
@@ -835,6 +847,10 @@ Function OnPrismaCommand(String eventName, String strArg, Float numArg, Form akS
     Bool xform = (PipeField(strArg, 2) == "1")
     String speakerTok = PipeField(strArg, 3)
     String text = PipeRest(strArg, 4)
+    If pwAction == "adlib"   ; Magelight edition: the panel's Ad-lib pill (see NpcSayExtras)
+        NpcSayExtras = (PipeField(strArg, 1) == "1")
+        Return
+    EndIf
     Actor t = ResolveTarget(targetTok)
     Actor sp = ResolveTarget(speakerTok)
     Actor pl = Game.GetPlayer()

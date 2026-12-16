@@ -4,6 +4,26 @@ All credit goes to levchimik, the original author of Playwright. This file lists
 Edition changes compared with levchimik's Playwright 0.14.0
 (https://github.com/levchimik/sn-playwright).
 
+## 0.14.4
+
+### Ad-lib (exact Say lines by default)
+- New **Ad-lib** pill next to Transform on the panel. Off (the default): a Say line with Transform off is
+  said exactly as written and nothing more. The narration now ends with "<speaker> says nothing more: no
+  lead-in, no follow-on and no extra sentences", and a line with [brackets] gets "says those words and
+  nothing more". On: the 0.14.1 to 0.14.3 behaviour, the line first, then a line or two of the speaker's own.
+  Asked for on the SkyrimNet Discord: a player voicing an NPC got up to four extra sentences per line.
+- The page keeps the choice (localStorage `pwAdlib`) and sends `adlib|0` or `adlib|1` on every click and
+  every time the panel opens. `PW_Controller.OnPrismaCommand` sets the new property `NpcSayExtras`
+  (default false) and goes no further. Scenario say lines take the same path, so they follow it too.
+- The director prompt `0810_director_verbatim_lines` follows it: when the narration says the speaker says
+  nothing more, they say the quoted words and stop; otherwise they may wrap the line in a short lead-in and
+  follow-on, as before. The SkyrimNet layer's manifest is now 1.1.1.
+
+### Tutorial
+- A new Ad-lib step, and the Scenarios step now covers ✨ Write with AI and the length choice.
+- Players who finished the tour in an earlier version get a one-time "What's new" card (localStorage
+  `pwTourSeen`) that offers a short tour of just the steps added since (Don't show, Not now, Show me).
+
 ## 0.14.3
 
 ### Scene writer (Scenarios > ✨ Write with AI)

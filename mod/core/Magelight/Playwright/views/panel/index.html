@@ -565,6 +565,7 @@
         <div id="histPill" class="pill" onclick="toggleHistMenu(event)" title="Lines you've sent before — click one to put it back in the box. Ctrl+&uarr;/&darr; in the box cycles them.">&#8635; History</div>
         <div id="groupPill" class="pill" onclick="toggleGroup()" title="Group react: off / followers / nearby. When on, Narrate sends your text to the whole group - e.g. [everyone is happy] - and each of them reacts in turn; Say speaks your line as normal, then each of them answers it.">Group: off</div>
         <div id="xformPill" class="pill" onclick="toggleTransform()" title="On: the LLM rephrases your text in-character (voiced/generated). Off: used literally / verbatim.">Transform: off</div>
+        <div id="adlibPill" class="pill" onclick="toggleAdlib()" title="Ad-lib, for Say with Transform off. Off: the character says exactly your words and nothing more. On: your words first, then they may ad-lib a sentence or two of their own.">Ad-lib: off</div>
       </div>
     </div>
     <div class="actions">
@@ -708,6 +709,7 @@
     // open when you reopen the panel; the CSS just hides it while collapsed.
     if(open){
       try{ document.getElementById("kc").focus(); }catch(e){}
+      sendAdlib();   // a loaded save follows the Ad-lib pill
       if(typeof pwFeatures !== "undefined" && pwFeatures.wintersun){ try{ send("pwg_gods"); }catch(e){} }   // Wintersun module: ask PWG_Wintersun for the summoned gods
       if(logPersist) setLogOpen(true);                                      // "Keep log open" -> reassert on every open
       if(document.body.classList.contains("logopen")) window.pwLogFetch("");  // refresh on reopen
@@ -1184,6 +1186,7 @@
 
   var state = { npcs:[], virtual:[], showVirtual:false, speaker:null, speakerName:"You", target:null, targetName:"none", director:false, pause:false, transform:false, whisper:false, continuous:false, telepathy:true, gamemaster:true, npcReactions:true, allActors:false, stale:false };
   try{ state.transform = localStorage.getItem("pwTransform")==="1"; }catch(e){}
+  var pwAdlib = false; try{ pwAdlib = localStorage.getItem("pwAdlib")==="1"; }catch(e){}   // 0.14.4: Ad-lib pill (off = exact Say lines)
 
   // --- Text scale (font-only) -----------------------------------------------
   // A cosmetic multiplier on every CSS font-size (the --fs var). Persisted in
@@ -2417,6 +2420,20 @@
     try{ localStorage.setItem("pwTransform", state.transform?"1":"0"); }catch(e){}
     updateXform();
   }
+  // Ad-lib (0.14.4): may a character add a sentence or two of their own after your verbatim Say line? Off (the
+  // default) = exactly your words. The controller script keeps the setting (NpcSayExtras); the panel sends it when it
+  // changes and each time the panel opens, so a loaded save always follows the pill.
+  function toggleAdlib(){
+    pwAdlib = !pwAdlib;
+    try{ localStorage.setItem("pwAdlib", pwAdlib?"1":"0"); }catch(e){}
+    updateAdlib(); sendAdlib();
+  }
+  function updateAdlib(){
+    var pill=document.getElementById("adlibPill"); if(!pill) return;
+    pill.textContent="Ad-lib: "+(pwAdlib ? "on" : "off");
+    pill.className="pill"+(pwAdlib ? " on" : "");
+  }
+  function sendAdlib(){ try{ window.pwCommand("adlib|"+(pwAdlib ? "1" : "0")); }catch(e){} }
   function updateXform(){
     var pill = document.getElementById("xformPill");
     pill.textContent = "Transform: " + (state.transform ? "on" : "off");
@@ -3087,6 +3104,7 @@
   function esc(s){ return (s||"").replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   updateXform();   // reflect the restored Transform-mode state on the pill + subtitles
+  updateAdlib();   // and the Ad-lib pill
   updateGroup();   // restore the Group react pill
 
   var textBox = document.getElementById("text");
@@ -3559,6 +3577,10 @@
       b:function(){ return "<ul>" +
         "<li><b>Transform</b> on: the AI rephrases your line in the character's own voice. Off: word for word, as written.</li>" +
         "<li><b>History</b>: lines you sent before. Click one to put it back in the box (or <kbd>Ctrl</kbd> + <kbd>\u2191</kbd> / <kbd>\u2193</kbd> while typing).</li></ul>"; } },
+    { sel:"#adlibPill", t:"Ad-lib", nu:"0.14.4",
+      b:function(){ return "<p>For <b>Say</b> with Transform off.</p><ul>" +
+        "<li><b>Off</b>: the character says exactly your words and nothing more.</li>" +
+        "<li><b>On</b>: your words first, then they may ad-lib a sentence or two of their own, in character.</li></ul>"; } },
     { sel:"#groupPill", t:"Group: who answers",
       when:function(){ return !!document.getElementById("groupPill"); },
       b:function(){ return "<p>Click to cycle <b>off \u2192 followers \u2192 nearby</b>.</p><ul>" +
@@ -3595,8 +3617,9 @@
         "<li><b>Pause</b>: freeze the game while the panel is open.</li>" +
         "<li><b>Whisper</b>, <b>GameMaster</b>, <b>Auto</b>, <b>NPC React</b>: SkyrimNet's own switches, shown live.</li>" +
         "<li><b>Interrupt</b> cuts everyone off; <b>Continue</b> nudges the scene onward.</li></ul>"; } },
-    { sel:"#scenBtn", t:"Scenarios",
+    { sel:"#scenBtn", t:"Scenarios and Write with AI", nu:"0.14.3",
       b:function(){ return "<p>Ready-made multi-line scenes. Pick one to play it beat by beat, write your own, or paste one in.</p>" +
+        "<p><b>✨ Write</b>: describe a scene in a sentence or two and SkyrimNet's AI writes the whole thing, using the people nearby, their bios and what has happened lately. Pick a length from Short to Very long. Choose which AI writes them on SkyrimNet's <b>AI › LLMs</b> page, row <b>playwright_scene_writer</b>.</p>" +
         "<p>Added scenario files while the game was running? Press <b>↻ Reload</b> in that list.</p>"; } },
     { sel:"#logBtn", t:"Log, Settings, Controls",
       b:function(){ return "<ul>" +
@@ -3662,7 +3685,7 @@
     pwTourClearHl();
     var c = document.getElementById("pwTourCard"); if(c){ c.className = ""; c.innerHTML = ""; }
     pwTour.on = false;
-    if(markDone){ try{ localStorage.setItem("pwTour", "done"); }catch(e){} }
+    if(markDone){ try{ localStorage.setItem("pwTour", "done"); }catch(e){} pwTourMarkSeen(); }
   }
   function pwTourWelcome(){
     // closed again during the 350 ms wait (e.g. a quick double tap of the key): don't float the card over
@@ -3687,11 +3710,50 @@
       else if(t === "never") pwTourEnd(true);
     };
   }
+  // What's new (0.14.4): a player who already took the tour gets, once, a short tour of the steps marked nu:"<version>"
+  // that are newer than the last version they saw (localStorage pwTourSeen; empty = before this existed).
+  var PW_TOUR_VER = "0.14.4";
+  function pwVerNewer(a, b){
+    a=String(a||"").split("."); b=String(b||"").split(".");
+    for(var i=0; i<Math.max(a.length, b.length); i++){ var x=+(a[i]||0), y=+(b[i]||0); if(x!==y) return x>y; }
+    return false;
+  }
+  function pwTourMarkSeen(){ try{ localStorage.setItem("pwTourSeen", PW_TOUR_VER); }catch(e){} }
+  function pwTourNewSteps(){
+    var seen=""; try{ seen=localStorage.getItem("pwTourSeen")||""; }catch(e){}
+    return pwTourSteps().filter(function(st){ return st.nu && (!seen || pwVerNewer(st.nu, seen)); });
+  }
+  function pwTourMaybeWhatsNew(){
+    var steps=pwTourNewSteps(); if(!steps.length) return;
+    pwTour.askedThisSession = true;
+    setTimeout(function(){ pwTourWhatsNew(steps); }, 350);   // let the panel finish opening first
+  }
+  function pwTourWhatsNew(steps){
+    if(!document.body.classList.contains("open")){ pwTour.askedThisSession = false; return; }
+    var card = pwTourCard();
+    pwTourClearHl();
+    pwTour.on = true; pwTour.i = -1;
+    var names = steps.map(function(st){ return "<b>" + st.t + "</b>"; }).join(", ");
+    card.innerHTML = '<div class="tt">New in Playwright</div><div class="tb">' +
+      '<p>Since you took the tour: ' + names + '.</p><p>Want a quick look?</p></div>' +
+      '<div class="tf"><span class="tstep"></span>' +
+      '<span class="tbtn quiet" data-t="never">Don\'t show</span>' +
+      '<span class="tbtn" data-t="later">Not now</span>' +
+      '<span class="tbtn main" data-t="go">Show me</span></div>';
+    card.className = "on center";
+    card.style.left = ""; card.style.top = ""; card.style.transform = "";
+    card.onclick = function(e){
+      var t = e.target && e.target.getAttribute && e.target.getAttribute("data-t");
+      if(t === "go"){ pwTour.steps = steps; pwTourShow(0); }
+      else if(t === "later") pwTourEnd(false);
+      else if(t === "never"){ pwTourMarkSeen(); pwTourEnd(false); }
+    };
+  }
   function pwTourMaybeWelcome(){
     if(pwTour.on || pwTour.askedThisSession) return;
     if(!document.body.classList.contains("ingame")) return;
     var st = ""; try{ st = localStorage.getItem("pwTour") || ""; }catch(e){}
-    if(st === "done") return;
+    if(st === "done"){ pwTourMaybeWhatsNew(); return; }
     pwTour.askedThisSession = true;
     setTimeout(pwTourWelcome, 350);   // let the panel finish opening first
   }

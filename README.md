@@ -1,4 +1,4 @@
-# Playwright - Magelight Edition (0.14.3)
+# Playwright - Magelight Edition (0.14.4)
 
 ![Playwright](mod/fomod/playwright.jpg)
 
@@ -13,7 +13,7 @@ came up while doing that, and bundles the **Group Director** add-on.
 > said on the SkyrimNet Discord that Playwright may be posted anywhere, renamed, forked and modified, and that
 > his permission isn't required. Thank you, levchimik.
 
-**Download:** `Playwright-Magelight-Edition-0.14.3-FOMOD.zip` from the [latest release](https://github.com/JayD-4/playwright-magelight-edition/releases/latest).
+**Download:** `Playwright-Magelight-Edition-0.14.4-FOMOD.zip` from the [latest release](https://github.com/JayD-4/playwright-magelight-edition/releases/latest).
 Install it with MO2 or Vortex like any FOMOD.
 
 **Problems or questions?** Open an [issue](https://github.com/JayD-4/playwright-magelight-edition/issues) here.
@@ -54,7 +54,7 @@ own copies of these prompts, unless you edited them yourself. They are in
 
 This edition needs none of them.
 
-## What's new in 0.14.3
+## What's new in 0.14.4
 
 Compared with levchimik's Playwright 0.14.0, the last original release. The full list is in
 [CHANGELOG.md](https://github.com/JayD-4/playwright-magelight-edition/blob/master/CHANGELOG.md).
@@ -73,11 +73,16 @@ Compared with levchimik's Playwright 0.14.0, the last original release. The full
 - The panel is wider and its rows, pills and buttons wrap instead of clipping, at any text size.
 - A first-run tutorial walks you through the panel the first time you open it: the cast, As and To,
   writing lines, the actions, the Group pill, the quick-action menu and any add-on buttons you
-  installed. Turn it on again any time: Settings > Help > Tutorial.
+  installed. Turn it on again any time: Settings > Help > Tutorial. If you took the tour in an earlier
+  version, a one-time "What's new" card offers a quick look at just the new parts (0.14.4).
 
 **Say and scripted lines**
-- A plain Say line is the speaker's own line: they say it exactly as written and may carry on their own
-  thought, but never answer it as if someone else had said it to them.
+- A plain Say line is the speaker's own line: they say it exactly as written, and never answer it as if
+  someone else had said it to them.
+- **Ad-lib** (0.14.4), the pill next to Transform, decides whether they add anything of their own. Off
+  (the default): they say your line exactly and nothing more, which is what you want when you voice a
+  character yourself. On: they say your line first and may add a sentence or two of their own. It works
+  for Say with Transform off, Scenario lines included, and the panel remembers your choice.
 - Text in **[square brackets]** is a stage direction: the character acts it out and never reads it
   aloud. `[whispering, leaning in] Not here.` makes them whisper "Not here." A line that is only a
   direction, such as `[tells Farkas the plan]`, has them say it in their own words.
