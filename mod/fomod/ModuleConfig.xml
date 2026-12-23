@@ -147,7 +147,7 @@
                 <group name="Extras" type="SelectAny">
                     <plugins order="Explicit">
                         <plugin name="Papyrus source scripts (for modders)">
-                            <description>Install the .psc source for PW_Controller, PW_MCM, PWG_Group and PWG_Wintersun under Scripts\Source. Players do not need this; it is only useful if you want to recompile or study the scripts. The DLL's C++ source is in the archive's source folder.</description>
+                            <description>Install the .psc source for PW_Controller, PW_Director, PW_MCM, PWG_Group and PWG_Wintersun under Scripts\Source. Players do not need this; it is only useful if you want to recompile or study the scripts. The DLL's C++ source is in the archive's source folder.</description>
                             <image path="fomod\playwright.jpg"/>
                             <files>
                                 <folder source="extras\papyrus-source" destination="" priority="0"/>

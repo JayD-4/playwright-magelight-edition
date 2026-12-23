@@ -218,7 +218,7 @@ EndFunction
 Function ReactGroup(bool followersOnly, string text)
     text = StripBrackets(text)
     if text != ""
-        SkyrimNetApi.RegisterPersistentEvent(text, None, None)
+        PW_Director.PersistentEvent(text, None, None)
     endif
     PromptGroup(followersOnly, "", text)
 EndFunction
@@ -284,14 +284,14 @@ Function PromptGroup(bool followersOnly, string mood, string reactTo = "", Actor
             if !followersOnly || isFollower
                 if heard != ""
                     string hn = a.GetDisplayName()
-                    SkyrimNetApi.DirectNarration(heard + ". " + hn + " answers it now, out loud and in character: their own reply, reaction or opinion, in their own words. Never repeat or quote what was said.", a, None)
+                    PW_Director.Narration(heard + ". " + hn + " answers it now, out loud and in character: their own reply, reaction or opinion, in their own words. Never repeat or quote what was said.", a, None)
                 elseif reactTo != ""
                     ; An empty nudge is dropped as a continuation while others are mid-conversation:
                     ; name the line, then let this reply play out before the next one is asked.
                     ; The text is the player's description of the moment, often "she says X" about someone else:
                     ; say so, or every member speaks it as their own line.
                     string nm = a.GetDisplayName()
-                    SkyrimNetApi.DirectNarration("The player describes what is happening in the scene: \"" + reactTo + "\". This is a stage direction, not a line to speak. If it describes something " + nm + " does or says, " + nm + " acts it out now in their own words. Otherwise " + nm + " reacts to it out loud, in character, with their own opinion, feelings or reply. Never repeat, quote or reword the description, and never retell it as if " + nm + " were the one doing it.", a, None)
+                    PW_Director.Narration(SceneLead() + reactTo + "\". This is a stage direction, not a line to speak. If it describes something " + nm + " does or says, " + nm + " acts it out now in their own words. Otherwise " + nm + " reacts to it out loud, in character, with their own opinion, feelings or reply. Never repeat, quote or reword the description, and never retell it as if " + nm + " were the one doing it.", a, None)
                 else
                     PromptOne(a, mood, animMood)
                 endif
@@ -341,7 +341,7 @@ Function PromptOne(Actor a, string mood, string animMood)
     if animMood != ""
         PlayEmote(a, animMood)
     endif
-    SkyrimNetApi.DirectNarration(a.GetDisplayName() + " speaks up now, " + MoodPhrase(mood) + ".", a, None)
+    PW_Director.Narration(a.GetDisplayName() + " speaks up now, " + MoodPhrase(mood) + ".", a, None)
 EndFunction
 
 string Function MoodPhrase(string mood)
@@ -751,4 +751,13 @@ string Function PipeField(string data, int index)
         return StringUtil.Substring(data, pos, 0)
     endif
     return StringUtil.Substring(data, pos, nextP - pos)
+EndFunction
+
+; Magelight edition: how a Group "describe the scene" direction opens. In Director Mode the player has
+; left the scene, so the direction is not presented as theirs.
+string Function SceneLead()
+    if PW_Director.IsOn()
+        return "What is happening in the scene: \""
+    endif
+    return "The player describes what is happening in the scene: \""
 EndFunction

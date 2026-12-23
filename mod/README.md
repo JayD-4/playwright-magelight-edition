@@ -1,4 +1,4 @@
-# Playwright - Magelight Edition (0.14.5)
+# Playwright - Magelight Edition (0.14.6)
 
 ![Playwright](fomod/playwright.jpg)
 
@@ -50,7 +50,7 @@ own copies of these prompts, unless you edited them yourself. They are in
 
 This edition needs none of them.
 
-## What's new in 0.14.5
+## What's new in 0.14.6
 
 Compared with levchimik's Playwright 0.14.0, the last original release. The full list is in
 [CHANGELOG.md](https://github.com/JayD-4/playwright-magelight-edition/blob/master/CHANGELOG.md).
@@ -150,6 +150,15 @@ Compared with levchimik's Playwright 0.14.0, the last original release. The full
     the Group pill on, the group answers afterwards.
 
 **Fixes**
+- **Director Mode keeps your character out of the scene** (0.14.6). In Director Mode your character has
+  left the scene, but SkyrimNet still counted them as there, so a scene you directed could turn up in your
+  character's memories and diary. Now, while Director Mode is on, your character forms no memories
+  (SkyrimNet's own switch for player memories, turned back on when Director Mode ends), and Playwright's
+  lines (Say, Narrate, System, Transform and the Group pill) reach only the people near the speaker, never
+  your character. The characters' spoken replies are still ordinary SkyrimNet dialogue, which SkyrimNet
+  always lets your character hear, so a diary written soon after a scene can still mention what they said.
+  Keeping Playwright's lines from your character needs SkyrimNet's C++ API version 11 or later (SkyrimNet
+  1.4.2 has it); with an older SkyrimNet those lines go out as before.
 - **A warning for old prompt copies** (0.14.3). If prompt copies from the original Playwright's "Full"
   install are active in your SkyrimNet (see "Coming from the original Playwright's Full install?" above),
   a red banner at the top of the panel names them, so you can delete them.

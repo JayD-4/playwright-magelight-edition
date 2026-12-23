@@ -4,6 +4,30 @@ All credit goes to levchimik, the original author of Playwright. This file lists
 Edition changes compared with levchimik's Playwright 0.14.0
 (https://github.com/levchimik/sn-playwright).
 
+## 0.14.6
+
+### Director Mode keeps the player out of the scene
+- Reported on the SkyrimNet Discord: after scenes run in Director Mode, the diary entries showed the player
+  character knew what had happened. Director Mode put the player in SkyrimNet's actor blacklist faction and
+  switched off player dialogue, but SkyrimNet's Papyrus `DirectNarration` and `RegisterPersistentEvent` give
+  every event the audience "everyone near the originator, plus the player", and SkyrimNet writes memories for
+  the player too, so the scene went into the player's event history, memories and, from there, diary. The
+  original 0.14.0 hid the player only inside its replacement prompts, which this edition does not ship.
+- While Director Mode is on, SkyrimNet's `MemoryFilter` setting `AllowPlayerMemories` is switched off. It is
+  switched back on when Director Mode ends, or at the next load if the game quit first, like the other
+  Director Mode switches (`directorPm` in `scene_state.json`).
+- New `PW_Director.psc`. Narrate, System, Say, Transform, the Sleep and Wake notices and the Group pill's lines go
+  through it. In Director Mode, `SNPlaywright.dll` registers them through SkyrimNet's C++ API
+  (`PublicRegisterEvent`, API version 11 or later) for an audience of the NPCs near the speaker (SkyrimNet's
+  awareness radius, its race blacklist respected), never the player. Without that API, when a narration has no
+  NPC to voice it, or for virtual entities, the usual SkyrimNetApi call is made, as before.
+- In Director Mode, the Group pill's Narrate direction no longer opens with "The player describes...".
+- Known limit: the characters' spoken replies are ordinary SkyrimNet dialogue, which SkyrimNet always lets the
+  player hear, so those lines are still in the player's event history.
+- Changed: `SNPlaywright.dll`, `PW_Controller.pex`, `PWG_Group.pex` and the new `PW_Director.pex`, with their
+  sources. The panel page and the SkyrimNet prompts are the same as in 0.14.5. The layer's
+  `settings/Playwright.yaml` carries the new version, so its manifest is now 1.1.3.
+
 ## 0.14.5
 
 ### Stage directions reach the voice

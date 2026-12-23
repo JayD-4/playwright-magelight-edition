@@ -2394,6 +2394,171 @@ namespace
 
     void OnJsTemplateFetch(const char* a_arg) { if (a_arg && *a_arg) FetchTemplateAsync(a_arg); }
 
+    // ---- Director Mode audience (Magelight Edition 0.14.6) ----
+    // Director Mode takes the player out of the scene, but SkyrimNet's Papyrus DirectNarration and
+    // RegisterPersistentEvent give every event the audience "everyone near the originator, plus the player",
+    // so a scene the player directed still went into the player's history, memories and diary. SkyrimNet's
+    // C++ API (version 11+) can register an event for a chosen audience instead: exactly the listed actors
+    // plus originator and target, and not the player unless listed. PW_Director.psc's Try* natives use it
+    // while Director Mode is on; when they return false the script makes its usual SkyrimNetApi call.
+    using SnRegisterEventFn = int (*)(const char* eventType, const char* content, std::uint32_t originatorFormId,
+                                      std::uint32_t targetFormId, const std::uint32_t* audienceFormIds,
+                                      std::uint32_t audienceCount);
+    using SnUuidToFormIdFn = std::uint32_t (*)(std::uint64_t uuid);
+    SnRegisterEventFn g_snRegisterEvent = nullptr;
+    SnUuidToFormIdFn  g_snUuidToFormId = nullptr;
+    std::once_flag    g_snEventApiOnce;
+
+    void ResolveEventApi()
+    {
+        std::call_once(g_snEventApiOnce, [] {
+            int version = 0;
+            if (HMODULE h = GetModuleHandleA("SkyrimNet")) {
+                const auto getVersion = reinterpret_cast<int (*)()>(GetProcAddress(h, "PublicGetVersion"));
+                version = getVersion ? getVersion() : 0;
+                if (version >= 11) {   // v11 = event registration with an audience
+                    g_snRegisterEvent = reinterpret_cast<SnRegisterEventFn>(GetProcAddress(h, "PublicRegisterEvent"));
+                    g_snUuidToFormId = reinterpret_cast<SnUuidToFormIdFn>(GetProcAddress(h, "PublicUUIDToFormID"));
+                }
+            }
+            logger::info("Director Mode audience: SkyrimNet API v{}, {}", version,
+                         g_snRegisterEvent ? "events can leave the player out" :
+                                             "not available (older SkyrimNet), Director Mode events go out as before");
+        });
+    }
+
+    // The NPCs SkyrimNet would count as near the event, without the player: loaded, enabled, living, named
+    // actors within SkyrimNet's awareness radius (interaction.maxDistance x nearbyNPCAwarenessMultiplier, as
+    // the cast list uses) of the originator (else the target, else the player's position), minus races on
+    // SkyrimNet's RaceBlacklist.
+    std::vector<std::uint32_t> DirectorAudience(RE::Actor* a_origin, RE::Actor* a_target)
+    {
+        std::vector<std::uint32_t> out;
+        auto* pc = RE::PlayerCharacter::GetSingleton();
+        auto* lists = RE::ProcessLists::GetSingleton();
+        if (!pc || !lists) {
+            return out;
+        }
+        RE::Actor* centre = a_origin ? a_origin : a_target;
+        const RE::NiPoint3 pos = centre ? centre->GetPosition() : pc->GetPosition();
+        float radius = g_interactRadius.load() * g_awarenessMult.load();
+        if (radius < 1.0f) {
+            radius = 1.0f;
+        }
+        for (auto& handle : lists->highActorHandles) {
+            auto ptr = handle.get();
+            RE::Actor* a = ptr.get();
+            if (!a || a == pc || a->IsDead() || a->IsDisabled() || !a->Is3DLoaded() || IsRaceBlacklisted(a)) {
+                continue;
+            }
+            const char* dn = a->GetDisplayFullName();
+            if (!dn || !dn[0] || pos.GetDistance(a->GetPosition()) > radius) {
+                continue;
+            }
+            out.push_back(a->GetFormID());
+        }
+        return out;
+    }
+
+    // True = handled for Director Mode: registered for the NPC audience, or nobody but the player was near
+    // it. False = the Papyrus caller makes its usual SkyrimNetApi call (Director Mode off, empty text, no NPC
+    // to voice a narration, older SkyrimNet, or SkyrimNet refused the event).
+    bool RegisterDirectorEvent(const char* a_type, const std::string& a_content, RE::Actor* a_origin,
+                               RE::Actor* a_target, bool a_needsNpcOrigin)
+    {
+        if (a_content.empty() || !IsDirectorOn()) {
+            return false;
+        }
+        auto* pc = RE::PlayerCharacter::GetSingleton();
+        if (a_origin == pc) {
+            a_origin = nullptr;   // the player has left the scene: never the originator or target
+        }
+        if (a_target == pc) {
+            a_target = nullptr;
+        }
+        if (a_needsNpcOrigin && !a_origin) {
+            return false;   // a narration needs an NPC to voice it; leave those to SkyrimNet's own handling
+        }
+        ResolveEventApi();
+        if (!g_snRegisterEvent) {
+            return false;
+        }
+        auto audience = DirectorAudience(a_origin, a_target);
+        if (audience.empty()) {
+            if (a_origin) {
+                audience.push_back(a_origin->GetFormID());
+            } else if (a_target) {
+                audience.push_back(a_target->GetFormID());
+            } else {
+                logger::info("Director Mode: {} event not sent, nobody but the player is near it", a_type);
+                return true;
+            }
+        }
+        const int id = g_snRegisterEvent(a_type, a_content.c_str(), a_origin ? a_origin->GetFormID() : 0,
+                                         a_target ? a_target->GetFormID() : 0, audience.data(),
+                                         static_cast<std::uint32_t>(audience.size()));
+        if (id == 0) {
+            logger::warn("Director Mode: SkyrimNet did not store the {} event; sending it the usual way", a_type);
+            return false;
+        }
+        logger::info("Director Mode: {} event {} for {} NPC(s), not the player", a_type, id, audience.size());
+        return true;
+    }
+
+    // SkyrimNet UUIDs reach Papyrus as hex text (SkyrimNetApi.GetEntityUUID). Unknown or virtual = nullptr.
+    RE::Actor* ActorFromUuid(const std::string& a_uuid)
+    {
+        if (a_uuid.empty() || !g_snUuidToFormId) {
+            return nullptr;
+        }
+        std::uint64_t value = 0;
+        try {
+            value = std::stoull(a_uuid, nullptr, 16);
+        } catch (...) {
+            return nullptr;
+        }
+        const std::uint32_t formId = g_snUuidToFormId(value);
+        return formId ? RE::TESForm::LookupByID<RE::Actor>(formId) : nullptr;
+    }
+
+    bool PapyrusDirectorIsOn(RE::StaticFunctionTag*) { return IsDirectorOn(); }
+
+    bool PapyrusTryNarration(RE::StaticFunctionTag*, RE::BSFixedString a_content, RE::Actor* a_origin, RE::Actor* a_target)
+    {
+        return RegisterDirectorEvent("direct_narration", a_content.c_str(), a_origin, a_target, true);
+    }
+
+    bool PapyrusTryNarrationByUUID(RE::StaticFunctionTag*, RE::BSFixedString a_content, RE::BSFixedString a_origin,
+                                   RE::BSFixedString a_target)
+    {
+        const std::string content = a_content.c_str(), originUuid = a_origin.c_str(), targetUuid = a_target.c_str();
+        if (content.empty() || !IsDirectorOn()) {
+            return false;
+        }
+        ResolveEventApi();
+        RE::Actor* origin = ActorFromUuid(originUuid);
+        RE::Actor* target = ActorFromUuid(targetUuid);
+        if ((!originUuid.empty() && !origin) || (!targetUuid.empty() && !target)) {
+            return false;   // a virtual entity or an actor that is not loaded: only SkyrimNet's own call reaches it
+        }
+        return RegisterDirectorEvent("direct_narration", content, origin, target, true);
+    }
+
+    bool PapyrusTryPersistentEvent(RE::StaticFunctionTag*, RE::BSFixedString a_content, RE::Actor* a_origin, RE::Actor* a_target)
+    {
+        return RegisterDirectorEvent("persistent_generic", a_content.c_str(), a_origin, a_target, false);
+    }
+
+    bool RegisterDirectorPapyrus(RE::BSScript::IVirtualMachine* a_vm)
+    {
+        a_vm->RegisterFunction("IsOn", "PW_Director", PapyrusDirectorIsOn);
+        a_vm->RegisterFunction("TryNarration", "PW_Director", PapyrusTryNarration);
+        a_vm->RegisterFunction("TryNarrationByUUID", "PW_Director", PapyrusTryNarrationByUUID);
+        a_vm->RegisterFunction("TryPersistentEvent", "PW_Director", PapyrusTryPersistentEvent);
+        logger::info("PW_Director natives registered (Director Mode audience).");
+        return true;
+    }
+
     // ---- Scene writer (Scenarios > Write with AI, Magelight Edition 0.14.3) ----
     // SkyrimNet's C++ API, resolved from SkyrimNet.dll's exports (its MIT PublicAPI.h declares this signature).
     // The Papyrus twin, SkyrimNetApi.SendCustomPromptToLLM, cuts replies at 750 characters; this one returns the
@@ -2736,6 +2901,9 @@ extern "C" DLLEXPORT bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface* a_s
     SKSE::AllocTrampoline(1 << 10);
 
     messaging->RegisterListener("SKSE", SKSEMessageHandler);
+    if (auto* papyrus = SKSE::GetPapyrusInterface(); !papyrus || !papyrus->Register(RegisterDirectorPapyrus)) {
+        logger::warn("PW_Director natives could not be registered; Director Mode events go out as before.");
+    }
     logger::info("SNPlaywright loaded.");
     return true;
 }

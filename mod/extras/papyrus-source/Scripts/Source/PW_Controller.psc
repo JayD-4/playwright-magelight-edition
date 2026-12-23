@@ -24,6 +24,7 @@ Float Property MurmurChance    = 0.35 Auto  ; per-check chance each nearby sleep
 
 Bool _murmurLoop = false   ; true while the murmur OnUpdate loop is scheduled
 Bool _pdWasEnabled = true  ; remembers the player's autonomous-thought setting to restore on OFF
+Bool _pmOff = false        ; Magelight edition: true while Director Mode has SkyrimNet's player memories switched off
 
 ; --- Scenario suppression: while a scene plays, NPC world-event reactions and the GameMaster
 ;     agent are forced OFF so off-script interjections / autonomous scene-planning don't derail
@@ -230,6 +231,10 @@ Function ToggleDirector()
         If _pdWasEnabled
             SkyrimNetApi.PatchConfig("PlayerDialogue", "{\"enabled\": true}")
         EndIf
+        If _pmOff
+            SkyrimNetApi.PatchConfig("MemoryFilter", "{\"AllowPlayerMemories\": true}")
+            _pmOff = false
+        EndIf
         JsonUtil.SetIntValue(PW_STATE_FILE, "director", 0)
         JsonUtil.Save(PW_STATE_FILE)
         Debug.Notification("Director Mode: OFF")
@@ -239,8 +244,15 @@ Function ToggleDirector()
         pl.AddToFaction(blf)
         _pdWasEnabled = SkyrimNetApi.GetConfigBool("PlayerDialogue", "enabled", true)
         SkyrimNetApi.PatchConfig("PlayerDialogue", "{\"enabled\": false}")
+        ; Magelight edition: the player has left the scene, so they form no memories of it, and PW_Director
+        ; keeps Playwright's own scene events out of their hearing.
+        _pmOff = SkyrimNetApi.GetConfigBool("MemoryFilter", "AllowPlayerMemories", true)
+        If _pmOff
+            SkyrimNetApi.PatchConfig("MemoryFilter", "{\"AllowPlayerMemories\": false}")
+        EndIf
         JsonUtil.SetIntValue(PW_STATE_FILE, "director", 1)
         JsonUtil.SetIntValue(PW_STATE_FILE, "directorPd", _pdWasEnabled as Int)
+        JsonUtil.SetIntValue(PW_STATE_FILE, "directorPm", _pmOff as Int)
         JsonUtil.Save(PW_STATE_FILE)
         Debug.Notification("Director Mode: ON - you have left the scene")
         SendModEvent("PW_PrismaDirector", "", 1.0)
@@ -311,6 +323,10 @@ Function RestoreAfterQuit()
         If JsonUtil.GetIntValue(PW_STATE_FILE, "directorPd", 0) == 1
             SkyrimNetApi.PatchConfig("PlayerDialogue", "{\"enabled\": true}")
         EndIf
+        If JsonUtil.GetIntValue(PW_STATE_FILE, "directorPm", 0) == 1
+            SkyrimNetApi.PatchConfig("MemoryFilter", "{\"AllowPlayerMemories\": true}")
+        EndIf
+        _pmOff = false
         JsonUtil.SetIntValue(PW_STATE_FILE, "director", 0)
         restored = true
     EndIf
@@ -338,7 +354,7 @@ Function ToggleAsleepActor(Actor t)
         t.RemoveFromFaction(slf)
         EndDeaf(t)
         UnfreezeSleeper(t)
-        SkyrimNetApi.RegisterPersistentEvent(t.GetDisplayName() + " stirs and wakes up.", t, None)
+        PW_Director.PersistentEvent(t.GetDisplayName() + " stirs and wakes up.", t, None)
         Debug.Notification(t.GetDisplayName() + " is awake")
     Else
         ; the two sleep modes are mutually exclusive
@@ -354,7 +370,7 @@ Function ToggleAsleepActor(Actor t)
         EndIf
         ; Tell SkyrimNet so nearby NPCs perceive the state change. RegisterPersistentEvent
         ; informs without triggering a dialogue reaction, so it adds no new leak vector.
-        SkyrimNetApi.RegisterPersistentEvent(t.GetDisplayName() + " has fallen into a deep, unresponsive sleep.", t, None)
+        PW_Director.PersistentEvent(t.GetDisplayName() + " has fallen into a deep, unresponsive sleep.", t, None)
         Debug.Notification(t.GetDisplayName() + " is in a deep sleep")
         ; Freeze LAST. Deep sleep -> SetUnconscious (AI off so they can't get up).
         FreezeSleeper(t)
@@ -380,7 +396,7 @@ Function ToggleSleeptalkActor(Actor t)
         t.RemoveFromFaction(stf)
         EndDeaf(t)
         UnfreezeSleeper(t)
-        SkyrimNetApi.RegisterPersistentEvent(t.GetDisplayName() + " stirs and wakes up.", t, None)
+        PW_Director.PersistentEvent(t.GetDisplayName() + " stirs and wakes up.", t, None)
         Debug.Notification(t.GetDisplayName() + " is awake")
     Else
         Bool wasDeep = slf && t.IsInFaction(slf)
@@ -394,7 +410,7 @@ Function ToggleSleeptalkActor(Actor t)
             BeginDeaf(t)
         EndIf
         StartMurmurLoop()
-        SkyrimNetApi.RegisterPersistentEvent(t.GetDisplayName() + " has drifted into a restless sleep, murmuring softly.", t, None)
+        PW_Director.PersistentEvent(t.GetDisplayName() + " has drifted into a restless sleep, murmuring softly.", t, None)
         Debug.Notification(t.GetDisplayName() + " is now sleep-talking")
         ; Sleep-talk has no hold (so the murmur loop's AI can run). Clear any SetUnconscious
         ; left over from a deep-sleep -> sleep-talk switch.
@@ -527,14 +543,14 @@ Function NarrateText(String narration, Actor preferred)
         ; set so the event surfaces. Passing it as the TARGET (None originator) leaves the engine to
         ; auto-pick a speaker -- which fails when the target is the only NPC (no one to speak), so
         ; originatingActor stays empty and the narration is invisible (cf. event 49 for Mordred).
-        SkyrimNetApi.DirectNarration(narration, named, None)
+        PW_Director.Narration(narration, named, None)
     Else
         ; Alone -> visible, non-reacting persistent event; originatingActor must be set to surface.
         Actor org = fallback
         If !org
             org = pl
         EndIf
-        SkyrimNetApi.RegisterPersistentEvent(narration, org, None)
+        PW_Director.PersistentEvent(narration, org, None)
     EndIf
     Debug.Notification("Narrated")
 EndFunction
@@ -555,7 +571,7 @@ Function SystemEvent(String content, Actor target)
         If !org
             org = Game.GetPlayer()
         EndIf
-        SkyrimNetApi.RegisterPersistentEvent(content, org, None)
+        PW_Director.PersistentEvent(content, org, None)
         Debug.Notification("System event sent")
     EndIf
 EndFunction
@@ -610,11 +626,11 @@ Function SayPaired(Actor speaker, Actor listener, String line, Bool xform)
     ; ---- NPC speaker ----
     If xform
         ; Rephrased: narrate it so the LLM delivers the gist in the NPC's own voice (voiced).
-        SkyrimNetApi.DirectNarration(SayNarration(talker, listener, line, "rephrased"), talker, listener)
+        PW_Director.Narration(SayNarration(talker, listener, line, "rephrased"), talker, listener)
         Debug.Notification(talker.GetDisplayName() + " says it (rephrased)")
     ElseIf NpcSayVerbatim
         ; Verbatim mode: narrate it so the NPC voices the EXACT line aloud.
-        SkyrimNetApi.DirectNarration(SayNarration(talker, listener, line, "verbatim"), talker, listener)
+        PW_Director.Narration(SayNarration(talker, listener, line, "verbatim"), talker, listener)
         Debug.Notification(talker.GetDisplayName() + " says it (verbatim)")
     ElseIf listener
         ; Literal mode: inject the exact words as dialogue (text/memory), addressed to the target.
@@ -799,7 +815,7 @@ EndFunction
 ; Say). Fires from the NPC, not the player: DirectNarration with the NPC as originator.
 Function TransformTo(Actor t, String line)
     If t && line != ""
-        SkyrimNetApi.DirectNarration(line, t, None)
+        PW_Director.Narration(line, t, None)
         Debug.Notification(t.GetDisplayName() + " (transformed)")
     EndIf
 EndFunction
@@ -1174,7 +1190,7 @@ Function HandleVEAction(String pwAction, String spTok, String tgTok, Bool xform,
             content = PlainNarration(spName, tgName, text)
         EndIf
     EndIf
-    SkyrimNetApi.DirectNarrationByUUID(content, origUuid, tUuid)
+    PW_Director.NarrationByUUID(content, origUuid, tUuid)
 EndFunction
 
 ; "player" -> the player; "0x...." -> resolve the runtime FormID (SKSE GetFormEx
